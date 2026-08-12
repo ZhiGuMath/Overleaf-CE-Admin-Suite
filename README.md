@@ -85,9 +85,11 @@ and web-only stages do not package the complete CE module set.
 
 ## Deployment Notes
 
-The `deploy/` directory contains the CE backup and system runner scripts. Its
-`docker-compose.yml` is the production template used for the reference VPS:
-it expects an untracked `deploy/overleaf.env` file and host paths under
+The `deploy/` directory contains the CE backup and system runner scripts. Copy
+`deploy/overleaf.env.example` to the ignored `deploy/overleaf.env` runtime file
+and replace its secret placeholders with independently generated values. The
+included `docker-compose.yml` is the production template used for the reference
+VPS: it expects that runtime environment file and host paths under
 `/opt/overleaf-data`. Adapt those paths, container image tags, ports, and
 environment values for a different host before starting it. Generate fresh
 secrets for every installation. Never commit production environment files,

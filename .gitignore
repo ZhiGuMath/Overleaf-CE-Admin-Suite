@@ -3,4 +3,5 @@
 
 # user defined files
 .env
+deploy/overleaf.env
 docker-compose.override.yml
