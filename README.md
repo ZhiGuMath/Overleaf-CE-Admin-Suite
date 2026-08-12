@@ -116,7 +116,11 @@ services:
       - mongo-data:/data/db
     command: --replSet overleaf
     healthcheck:
-      test: echo 'rs.status()' | mongosh --quiet || echo 'rs.initiate()' | mongosh --quiet
+      test: >
+        mongosh --quiet --eval "
+          try { rs.status().ok && quit(0) }
+          catch(e) { rs.initiate().ok ? quit(0) : quit(1) }
+        "
       interval: 10s
       start_period: 30s
 
