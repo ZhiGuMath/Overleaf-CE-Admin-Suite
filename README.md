@@ -19,9 +19,6 @@ user and project management, organizations, plans and quotas, compilation,
 storage, backups, system health, API tokens, branding, analytics, and audit
 logs.
 
-Add the locally captured Admin Panel screenshot as
-`doc/admin-panel.png` to display it here:
-
 ![Zhi Gu CE Admin Suite Admin Panel](doc/admin-panel.png)
 
 This screenshot should represent the running community modification and should
@@ -88,11 +85,19 @@ and web-only stages do not package the complete CE module set.
 
 ## Deployment Notes
 
-The `deploy/` directory contains the CE backup and system runner scripts.
-Create a deployment-specific environment file from a local, untracked template
-and generate fresh secrets for every installation. Never commit production
-environment files, database dumps, Redis dumps, user uploads, API tokens, or
-credentials.
+The `deploy/` directory contains the CE backup and system runner scripts. Its
+`docker-compose.yml` is the production template used for the reference VPS:
+it expects an untracked `deploy/overleaf.env` file and host paths under
+`/opt/overleaf-data`. Adapt those paths, container image tags, ports, and
+environment values for a different host before starting it. Generate fresh
+secrets for every installation. Never commit production environment files,
+database dumps, Redis dumps, user uploads, API tokens, or credentials.
+
+The repository is source-complete, but it is not currently a zero-configuration
+installer. New deployments should follow the upstream
+[Overleaf Toolkit documentation](https://github.com/overleaf/toolkit/) for
+MongoDB, Redis, persistent volumes, environment generation, and service
+configuration, then apply the CE image and the scripts in `deploy/`.
 
 For a new installation:
 
