@@ -1,0 +1,28 @@
+Zhi Gu CE Admin Suite - Changelog
+==================================
+
+Unreleased (next version)
+-------------------------
+- Fix: MongoDB healthcheck in docker-compose.yml example now uses
+  try/catch with rs.status() instead of shell || operator, ensuring
+  rs.initiate() runs reliably on first startup.
+- Improvement: README deployment guide now includes complete
+  docker-compose.yml with all three services (sharelatex, mongo, redis).
+
+v2026.1.1 (2026-08-12)
+-----------------------
+First public release.
+- Full admin panel: user management, project management, system status,
+  announcements, audit logs, and bulk operations.
+- CE-native organizations, institutions, groups, memberships, plans,
+  quotas, and policy enforcement.
+- Compile, storage, backup, maintenance, health, rollback, and system
+  job administration.
+- Local templates, scheduled announcements, login-failure locking, and
+  admin API tokens with scoped aggregate statistics.
+- Branding, sanitized Markdown help center, privacy-preserving
+  analytics, and aggregate JSON/CSV reports.
+- First-administrator bootstrap flow: /login redirects to /launchpad
+  on a fresh database.
+- AGPLv3 source compliance via /source/overleaf-custom-source.
+- GitHub Actions workflow for automatic Docker image publishing to GHCR.
