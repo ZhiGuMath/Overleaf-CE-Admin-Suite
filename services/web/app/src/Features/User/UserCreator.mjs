@@ -10,6 +10,7 @@ import Analytics from '../Analytics/AnalyticsManager.mjs'
 import UserOnboardingEmailManager from './UserOnboardingEmailManager.mjs'
 import UserPostRegistrationAnalyticsManager from './UserPostRegistrationAnalyticsManager.mjs'
 import OError from '@overleaf/o-error'
+import CePolicyResolver from '../CePlans/CePolicyResolver.mjs'
 
 async function _addAffiliation(user, affiliationOptions) {
   try {
@@ -57,6 +58,7 @@ async function createNewUser(attributes, options = {}) {
   if (!attributes.analyticsId) {
     throw new Error('bug: attributes.analyticsId is missing')
   }
+  await CePolicyResolver.promises.assertCanCreateUser()
   let user = new User()
 
   if (attributes.first_name == null || attributes.first_name === '') {

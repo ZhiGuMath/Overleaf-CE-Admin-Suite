@@ -93,12 +93,23 @@ const AdminController = {
   },
 
   createMessage(req, res, next) {
-    SystemMessageManager.createMessage(req.body.content, function (error) {
+    const options = {
+      severity: ['info', 'warning', 'danger'].includes(req.body.severity)
+        ? req.body.severity
+        : 'info',
+      startsAt: req.body.startsAt ? new Date(req.body.startsAt) : undefined,
+      expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : undefined,
+    }
+    SystemMessageManager.createMessage(
+      req.body.content,
+      options,
+      function (error) {
       if (error) {
         return next(error)
       }
       res.redirect('/admin#system-messages')
-    })
+      }
+    )
   },
 
   clearMessages(req, res, next) {

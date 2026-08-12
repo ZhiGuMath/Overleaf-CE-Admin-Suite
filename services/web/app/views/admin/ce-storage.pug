@@ -1,0 +1,70 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1 Storage and Recycle Bin
+			.row
+				.col-md-6
+					h2 Filesystem
+					dl
+						dt Total bytes
+						dd= filesystem.totalBytes
+						dt Used bytes
+						dd= filesystem.usedBytes
+						dt Available bytes
+						dd= filesystem.availableBytes
+				.col-md-6
+					h2 History and deleted files
+					dl
+						dt History chunks
+						dd= history.chunks
+						dt History blobs
+						dd= history.blobs
+						dt Soft-deleted documents
+						dd= history.deletedDocs
+			hr
+			h2 Deleted users
+			if deletedUsers.length
+				table.table.table-striped
+					thead
+						tr
+							th Email
+							th Deleted
+							th
+					tbody
+						each deletedUser in deletedUsers
+							tr
+								td= deletedUser.user.email
+								td= deletedUser.deleterData.deletedAt
+								td
+									form(method='post', action='/admin/storage/restore-user')
+										input(type='hidden', name='_csrf', value=csrfToken)
+										input(type='hidden', name='userId', value=deletedUser.deleterData.deletedUserId)
+										button.btn.btn-sm.btn-primary(type='submit') Restore user
+			else
+				p.text-muted No recoverable deleted users.
+			h2 Deleted projects
+			if deletedProjects.length
+				table.table.table-striped
+					thead
+						tr
+							th Project
+							th Owner
+							th Deleted
+							th
+					tbody
+						each deletedProject in deletedProjects
+							tr
+								td= deletedProject.project.name
+								td= deletedProject.deleterData.deletedProjectOwnerId
+								td= deletedProject.deleterData.deletedAt
+								td
+									form(method='post', action='/admin/storage/restore-project')
+										input(type='hidden', name='_csrf', value=csrfToken)
+										input(type='hidden', name='projectId', value=deletedProject.deleterData.deletedProjectId)
+										input(type='hidden', name='userId', value=deletedProject.deleterData.deletedProjectOwnerId)
+										button.btn.btn-sm.btn-primary(type='submit') Restore project
+			else
+				p.text-muted No recoverable deleted projects.

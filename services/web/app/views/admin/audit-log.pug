@@ -1,0 +1,72 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.row
+				.col-sm-12
+					.card
+						.card-body
+							.page-header
+								h1 Audit Log
+								p.text-muted #{ total } events found
+
+							form.row.row-spaced(method='get', action='/admin/audit-log')
+								.col-sm-5
+									label.form-label(for='audit-user-email') Target user email
+									input#audit-user-email.form-control(
+										name='userEmail',
+										type='email',
+										value=userEmail
+									)
+								.col-sm-5
+									label.form-label(for='audit-operation') Operation
+									input#audit-operation.form-control(
+										name='operation',
+										value=operation,
+										placeholder='login, account-suspension, admin-role-granted'
+									)
+								.col-sm-2.d-flex.align-items-end.gap-2
+									button.btn.btn-primary(type='submit') Search
+									a.btn.btn-secondary(href='/admin/audit-log') Clear
+
+							.table-responsive
+								table.table.table-striped.align-middle
+									thead
+										tr
+											th Time
+											th Operation
+											th Target
+											th Initiator
+											th IP
+											th Details
+									tbody
+										each entry in entries
+											- const target = entry.userId ? users.get(String(entry.userId)) : null
+											- const initiator = entry.initiatorId ? users.get(String(entry.initiatorId)) : null
+											tr
+												td= moment(entry.timestamp).format('YYYY-MM-DD HH:mm:ss')
+												td
+													code= entry.operation
+												td= target ? target.email : String(entry.userId || 'System')
+												td= initiator ? initiator.email : String(entry.initiatorId || 'System')
+												td= entry.ipAddress || 'Unknown'
+												td
+													if Object.keys(entry.info).length
+														code= JSON.stringify(entry.info)
+
+							if totalPages > 1
+								nav(aria-label='Audit log pages')
+									ul.pagination
+										if page > 1
+											li.page-item
+												a.page-link(
+													href=`/admin/audit-log?page=${page - 1}&limit=${limit}&userEmail=${encodeURIComponent(userEmail)}&operation=${encodeURIComponent(operation)}`
+												) Previous
+										li.page-item.disabled
+											span.page-link Page #{ page } of #{ totalPages }
+										if page < totalPages
+											li.page-item
+												a.page-link(
+													href=`/admin/audit-log?page=${page + 1}&limit=${limit}&userEmail=${encodeURIComponent(userEmail)}&operation=${encodeURIComponent(operation)}`
+												) Next

@@ -20,6 +20,8 @@ import SplitTestHandler from '../SplitTests/SplitTestHandler.mjs'
 import SplitTestUserGetter from '../SplitTests/SplitTestUserGetter.mjs'
 import ClsiCacheManager from '../Compile/ClsiCacheManager.mjs'
 import crypto from 'node:crypto'
+import CePolicyResolver from '../CePlans/CePolicyResolver.mjs'
+import CeMaintenanceManager from '../ServerAdmin/CeMaintenanceManager.mjs'
 
 const { ObjectId } = mongodb
 
@@ -238,6 +240,8 @@ async function _createBlankProject(
 ) {
   metrics.inc('project-creation')
   const timer = new metrics.Timer('project-creation')
+  await CeMaintenanceManager.promises.assertOperationEnabled('projectCreation')
+  await CePolicyResolver.promises.assertCanCreateProject(ownerId)
   await ProjectDetailsHandler.promises.validateProjectName(projectName)
 
   const rootFolder = new Folder({ name: 'rootFolder' })

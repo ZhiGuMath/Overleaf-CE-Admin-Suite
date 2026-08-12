@@ -1,0 +1,137 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1 Plans and Quotas
+			.row
+				.col-md-7
+					h2 Plans
+					if plans.length
+						each plan in plans
+							form.well(method='post', action=`/admin/plans/${plan._id}`)
+								input(type='hidden', name='_csrf', value=csrfToken)
+								.row
+									.col-sm-6.form-group
+										label.form-label Name
+										input.form-control(name='name', value=plan.name, required)
+									.col-sm-6.form-group
+										label.form-label Code
+										input.form-control(name='code', value=plan.code, required)
+								.form-group
+									label.form-label Description
+									input.form-control(name='description', value=plan.description || '')
+								.row
+									.col-sm-6.form-group
+										label.form-label Default
+										select.form-control(name='isDefault')
+											option(value='false', selected=!plan.isDefault) No
+											option(value='true', selected=plan.isDefault) Yes
+									.col-sm-6.form-group
+										label.form-label Enabled
+										select.form-control(name='enabled')
+											option(value='true', selected=plan.enabled) Yes
+											option(value='false', selected=!plan.enabled) No
+								.form-group
+									label.form-label Quotas JSON
+									textarea.form-control(name='quotas', rows='5')= JSON.stringify(plan.quotas || {}, null, 2)
+								.form-group
+									label.form-label Features JSON
+									textarea.form-control(name='features', rows='3')= JSON.stringify(plan.features || {}, null, 2)
+								button.btn.btn-primary(type='submit') Save plan
+					else
+						p.text-muted No plans configured.
+				.col-md-5
+					h2 Create plan
+					form(method='post', action='/admin/plans')
+						input(type='hidden', name='_csrf', value=csrfToken)
+						.form-group
+							label.form-label Name
+							input.form-control(name='name', required)
+						.form-group
+							label.form-label Code
+							input.form-control(name='code', required)
+						input(type='hidden', name='description', value='')
+						input(type='hidden', name='isDefault', value='false')
+						input(type='hidden', name='enabled', value='true')
+						.form-group
+							label.form-label Quotas JSON
+							textarea.form-control(name='quotas', rows='6') {"projectsPerUser":10,"collaboratorsPerProject":5,"uploadBytes":52428800,"compileTimeoutSeconds":60,"compileConcurrency":1,"historyRetentionDays":365}
+						.form-group
+							label.form-label Features JSON
+							textarea.form-control(name='features', rows='3') {}
+						button.btn.btn-primary(type='submit') Create plan
+				hr
+				.row
+					.col-md-6
+						h2 Assign plan
+						form(method='post', action='/admin/plan-assignments')
+							input(type='hidden', name='_csrf', value=csrfToken)
+							.form-group
+								label.form-label Subject type
+								select.form-control(name='subjectType')
+									option(value='user') User email
+									option(value='organization') Organization ID
+							.form-group
+								label.form-label Subject
+								input.form-control(name='subject', required)
+							.form-group
+								label.form-label Plan
+								select.form-control(name='planId')
+									each plan in plans
+										option(value=plan._id)= plan.name
+							.form-group
+								label.form-label Expires at
+								input.form-control(name='expiresAt', type='datetime-local')
+							button.btn.btn-primary(type='submit') Assign
+					.col-md-6
+						h2 Temporary override
+						form(method='post', action='/admin/quota-overrides')
+							input(type='hidden', name='_csrf', value=csrfToken)
+							.form-group
+								label.form-label Subject type
+								select.form-control(name='subjectType')
+									option(value='user') User email
+									option(value='organization') Organization ID
+							.form-group
+								label.form-label Subject
+								input.form-control(name='subject', required)
+							.form-group
+								label.form-label Quotas JSON
+								textarea.form-control(name='quotas', rows='4') {}
+							.form-group
+								label.form-label Features JSON
+								textarea.form-control(name='features', rows='3') {}
+							.form-group
+								label.form-label Expires at
+								input.form-control(name='expiresAt', type='datetime-local')
+							.form-group
+								label.form-label Reason
+								input.form-control(name='reason')
+							button.btn.btn-primary(type='submit') Add override
+				hr
+				h2 Active assignments and overrides
+				table.table.table-striped
+					thead
+						tr
+							th Type
+							th Subject
+							th Details
+							th
+					tbody
+						each assignment in assignments
+							tr
+								td Assignment
+								td #{assignment.subjectType}: #{assignment.subjectId}
+								td Plan #{assignment.planId}
+								td
+						each override in overrides
+							tr
+								td Override
+								td #{override.subjectType}: #{override.subjectId}
+								td= JSON.stringify(override.quotas || {})
+								td
+									form(method='post', action=`/admin/quota-overrides/${override._id}/delete`)
+										input(type='hidden', name='_csrf', value=csrfToken)
+										button.btn.btn-sm.btn-danger(type='submit') Remove

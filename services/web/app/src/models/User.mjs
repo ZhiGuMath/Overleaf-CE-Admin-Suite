@@ -80,6 +80,8 @@ export const UserSchema = new Schema(
     loginEpoch: { type: Number },
     lastActive: { type: Date },
     lastFailedLogin: { type: Date },
+    failedLoginCount: { type: Number, default: 0 },
+    lockedAt: { type: Date },
     lastLoggedIn: { type: Date },
     lastLoginIp: { type: String, default: '' },
     lastPrimaryEmailCheck: { type: Date },

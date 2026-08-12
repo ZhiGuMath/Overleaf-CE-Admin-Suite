@@ -232,6 +232,16 @@ async function ensureUserIsMessageAuthor(req, res, next) {
 }
 
 async function ensureUserIsSiteAdmin(req, res, next) {
+  if (req.session?.adminImpersonation) {
+    logger.warn(
+      {
+        userId: _getUserId(req),
+        adminId: req.session.adminImpersonation.adminId,
+      },
+      'denying admin access during impersonation'
+    )
+    return _redirectToRestricted(req, res, next)
+  }
   const userId = _getUserId(req)
   if (await AuthorizationManager.promises.isUserSiteAdmin(userId)) {
     logger.debug({ userId }, 'allowing user admin access to site')

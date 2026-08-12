@@ -65,7 +65,11 @@ async function handleError(error, req, res, next) {
   } else if (error instanceof Errors.ForbiddenError) {
     req.logger.setLevel('warn')
     if (shouldSendErrorResponse) {
-      forbidden(req, res)
+      if (req.accepts('json', 'html') === 'json') {
+        res.status(403).json({ message: error.message })
+      } else {
+        forbidden(req, res)
+      }
     }
   } else if (error instanceof Errors.TooManyRequestsError) {
     req.logger.setLevel('warn')
@@ -147,7 +151,9 @@ function handleApiError(err, req, res, next) {
     if (shouldSendErrorResponse) res.sendStatus(429)
   } else if (err instanceof Errors.ForbiddenError) {
     req.logger.setLevel('warn')
-    if (shouldSendErrorResponse) res.sendStatus(403)
+    if (shouldSendErrorResponse) {
+      res.status(403).json({ message: err.message })
+    }
   } else if (err instanceof InvalidRequestError) {
     req.logger.setLevel('warn')
     if (shouldSendErrorResponse) res.sendStatus(400)

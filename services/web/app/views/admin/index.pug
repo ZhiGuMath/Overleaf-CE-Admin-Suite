@@ -10,6 +10,21 @@ block content
 						.card-body
 							.page-header
 								h1 Admin Panel
+								if !hasFeature('saas')
+									p
+										a.btn.btn-primary(href='/admin/users') Manage Users
+										a.btn.btn-secondary(href='/admin/projects') Manage Projects
+										a.btn.btn-secondary(href='/manage/organizations') Organizations
+										a.btn.btn-secondary(href='/admin/plans') Plans & Quotas
+										a.btn.btn-secondary(href='/admin/compile') Compilation
+										a.btn.btn-secondary(href='/admin/storage') Storage & Recycle Bin
+										a.btn.btn-secondary(href='/admin/backups') Backup & Recovery
+										a.btn.btn-secondary(href='/admin/system') System Health & Maintenance
+										a.btn.btn-secondary(href='/admin/templates') Local Templates
+										a.btn.btn-secondary(href='/admin/api-tokens') API Tokens
+										a.btn.btn-secondary(href='/admin/branding') Branding and Help
+										a.btn.btn-secondary(href='/admin/analytics') Analytics and Reports
+										a.btn.btn-secondary(href='/admin/audit-log') Audit Log
 							.ol-tabs(data-ol-bookmarkable-tabset)
 								.nav-tabs-container
 									ul.nav.nav-tabs.align-left(role='tablist')
@@ -22,59 +37,72 @@ block content
 											+bookmarkable-tabset-header('debug-projects', 'Debug Projects')
 
 								.tab-content
-									.tab-pane.active(role='tabpanel' id='system-messages')
+									#system-messages.tab-pane.active(role='tabpanel')
 										each message in systemMessages
 											ul.system-messages
-												li.system-message.row-spaced #{message.content}
+												li.system-message.row-spaced #{ message.content }
 										hr
-										form(method='post' action='/admin/messages')
-											input(name='_csrf' type='hidden' value=csrfToken)
+										form(method='post', action='/admin/messages')
+											input(name='_csrf', type='hidden', value=csrfToken)
 											.form-group
 												label.form-label(for='system-message') Message
 												input#system-message.form-control(
-													name='content'
-													type='text'
-													required
+													name='content',
+													type='text',
+													required,
+													maxlength='2000'
 												)
+											.form-group
+												label.form-label(for='system-message-severity') Severity
+												select#system-message-severity.form-control(name='severity')
+													option(value='info') Information
+													option(value='warning') Warning
+													option(value='danger') Critical
+											.form-group
+												label.form-label(for='system-message-starts-at') Starts at
+												input#system-message-starts-at.form-control(type='datetime-local', name='startsAt')
+											.form-group
+												label.form-label(for='system-message-expires-at') Expires at
+												input#system-message-expires-at.form-control(type='datetime-local', name='expiresAt')
 											button.btn.btn-primary(type='submit') Post Message
 										hr
-										form(method='post' action='/admin/messages/clear')
-											input(name='_csrf' type='hidden' value=csrfToken)
+										form(method='post', action='/admin/messages/clear')
+											input(name='_csrf', type='hidden', value=csrfToken)
 											button.btn.btn-danger(type='submit') Clear all messages
 
-									.tab-pane(role='tabpanel' id='open-sockets')
+									#open-sockets.tab-pane(role='tabpanel')
 										.row-spaced
 											ul
 												each agents, url in openSockets
-													li #{url} - total : #{agents.length}
+													li #{ url } - total : #{ agents.length }
 														ul
 															each agent in agents
-																li #{agent}
+																li #{ agent }
 
-									.tab-pane(role='tabpanel' id='open-close-editor')
+									#open-close-editor.tab-pane(role='tabpanel')
 										if hasFeature('saas')
 											| The "Open/Close Editor" feature is not available in SAAS.
 										else
 											.row-spaced
-												form(method='post' action='/admin/closeEditor')
-													input(name='_csrf' type='hidden' value=csrfToken)
+												form(method='post', action='/admin/closeEditor')
+													input(name='_csrf', type='hidden', value=csrfToken)
 													button.btn.btn-danger(type='submit') Close Editor
 												p.small Will stop anyone opening the editor. Will NOT disconnect already connected users.
 
 											.row-spaced
-												form(method='post' action='/admin/disconnectAllUsers')
-													input(name='_csrf' type='hidden' value=csrfToken)
+												form(method='post', action='/admin/disconnectAllUsers')
+													input(name='_csrf', type='hidden', value=csrfToken)
 													button.btn.btn-danger(type='submit') Disconnect all users
 												p.small Will force disconnect all users with the editor open. Make sure to close the editor first to avoid them reconnecting.
 
 											.row-spaced
-												form(method='post' action='/admin/openEditor')
-													input(name='_csrf' type='hidden' value=csrfToken)
+												form(method='post', action='/admin/openEditor')
+													input(name='_csrf', type='hidden', value=csrfToken)
 													button.btn.btn-danger(type='submit') Reopen Editor
 												p.small Will reopen the editor after closing.
 
 									if hasFeature('saas')
-										.tab-pane(role='tabpanel' id='privileges-matrix')
+										#privileges-matrix.tab-pane(role='tabpanel')
 											p This matrix shows the access levels for different admin roles across various user management privileges. The matrix is automatically generated from the code-defined roles and capabilities.
 											if privilegesMatrix
 												.privileges-matrix-container
@@ -109,17 +137,16 @@ block content
 											else
 												p The privileges matrix is not available in this environment.
 
-										.tab-pane(role='tabpanel' id='tpds')
+										#tpds.tab-pane(role='tabpanel')
 											h3 Flush project to TPDS
 											.row
-												form.col-xs-6(method='post' action='/admin/flushProjectToTpds')
-													input(name='_csrf' type='hidden' value=csrfToken)
+												form.col-xs-6(method='post', action='/admin/flushProjectToTpds')
+													input(name='_csrf', type='hidden', value=csrfToken)
 													.form-group
 														label.form-label(for='project-id') project_id
-														input.form-control(
-															name='project_id'
-															id='project-id'
-															type='text'
+														input#project-id.form-control(
+															name='project_id',
+															type='text',
 															required
 														)
 													.form-group
@@ -127,15 +154,15 @@ block content
 											hr
 											h3 Poll Dropbox for user
 											.row
-												form.col-xs-6(method='post' action='/admin/pollDropboxForUser')
-													input(name='_csrf' type='hidden' value=csrfToken)
+												form.col-xs-6(method='post', action='/admin/pollDropboxForUser')
+													input(name='_csrf', type='hidden', value=csrfToken)
 													.form-group
 														label.form-label(for='user-id') user_id
-														input.form-control(name='user_id' id='user-id' type='text' required)
+														input#user-id.form-control(name='user_id', type='text', required)
 													.form-group
 														button.btn-primary.btn(type='submit') Poll
 
-										.tab-pane(role='tabpanel' id='debug-projects')
+										#debug-projects.tab-pane(role='tabpanel')
 											if debugProjects.length
 												table.table.table-striped
 													thead

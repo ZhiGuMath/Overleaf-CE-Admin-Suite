@@ -118,6 +118,16 @@ html(
 		if typeof suppressSkipToContent == 'undefined'
 			a(class='skip-to-content' href='#main-content') #{translate('skip_to_content')}
 
+		if adminImpersonation
+			.admin-impersonation-banner.alert.alert-warning.m-0.rounded-0(
+				role='alert'
+			)
+				.d-flex.align-items-center.justify-content-between.gap-3
+					span You are impersonating user #{adminImpersonation.targetUserId}.
+					form.m-0(method='post', action='/admin/impersonation/exit')
+						input(name='_csrf', type='hidden', value=csrfToken)
+						button.btn.btn-warning.btn-sm(type='submit') Exit impersonation
+
 		block body
 
 		if settings.devToolbar.enabled

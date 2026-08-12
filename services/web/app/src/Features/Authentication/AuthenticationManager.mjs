@@ -6,6 +6,7 @@ import EmailHelper from '../Helpers/EmailHelper.mjs'
 import { sanitizeControlCharacters } from '../../infrastructure/Sanitize.mjs'
 
 import {
+  AccountLockedError,
   InvalidEmailError,
   InvalidPasswordError,
   ParallelLoginError,
@@ -22,6 +23,8 @@ import Metrics from '@overleaf/metrics'
 
 const BCRYPT_ROUNDS = Settings.security.bcryptRounds || 12
 const BCRYPT_MINOR_VERSION = Settings.security.bcryptMinorVersion || 'a'
+const FAILED_LOGIN_LOCK_THRESHOLD =
+  Settings.security.failedLoginLockThreshold || 5
 const MAX_SIMILARITY = 0.7
 
 function _exceedsMaximumLengthRatio(password, maxSimilarity, value) {
@@ -66,6 +69,10 @@ const AuthenticationManager = {
 
     if (!user || !user.hashedPassword) {
       return { user: null, match: null }
+    }
+
+    if (user.lockedAt) {
+      throw new AccountLockedError('account is locked')
     }
 
     let rounds = 0
@@ -129,7 +136,15 @@ const AuthenticationManager = {
 
     const update = { $inc: { loginEpoch: 1 } }
     if (!match) {
+      const failedLoginCount = (user.failedLoginCount || 0) + 1
+      update.$inc.failedLoginCount = 1
       update.$set = { lastFailedLogin: new Date() }
+      if (failedLoginCount >= FAILED_LOGIN_LOCK_THRESHOLD) {
+        update.$set.lockedAt = new Date()
+      }
+    } else if (user.failedLoginCount || user.lastFailedLogin) {
+      update.$set = { failedLoginCount: 0 }
+      update.$unset = { lastFailedLogin: true }
     }
 
     const result = await User.updateOne(

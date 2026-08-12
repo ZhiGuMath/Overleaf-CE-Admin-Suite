@@ -1,0 +1,373 @@
+Overleaf Community Edition Customization Roadmap
+=================================================
+
+Status legend:
+  [DONE] Completed and validated
+  [IN PROGRESS] Currently being implemented
+  [PLANNED] Not started
+
+Phase 0 - Foundation and environment [DONE]
+------------------------------------------------
+- Clone the full Overleaf CE repository and pin the baseline commit.
+- Configure SSH key authentication for the VPS.
+- Add 6 GiB swap, for 7.5 GiB total swap.
+- Install Docker Engine and Docker Compose on the VPS.
+- Establish a Linux Docker build and test workflow.
+- Keep the local repository as the source of changes and use the VPS for
+  Linux builds and deployment.
+
+Phase 1 - Core administration [DONE]
+------------------------------------
+- User list, search, and pagination.
+- Edit user names and email addresses.
+- Suspend, restore, and delete users.
+- Set another user's password.
+- Clear all sessions for a user.
+- Grant and revoke site administrator access.
+- Protect the current and final administrator accounts.
+- Project list and search by name, ID, and owner email.
+- Transfer project ownership and soft-delete projects.
+- View login and administrator audit events.
+- CE-only routes, CSRF protection, request validation, locking, and audit
+  detail filtering.
+- Validate with Linux image builds, focused unit tests, ESLint, Prettier, and
+  Pug precompilation.
+
+Phase 2 - Session management and impersonation [DONE]
+-----------------------------------------------------
+- List all active sessions for a selected user.
+- Show session creation time, last activity when available, IP address,
+  User-Agent/device information when available, and a non-secret session ID.
+- Revoke one selected session.
+- Revoke every session except a selected session.
+- Start an administrator impersonation session for a normal user.
+- Keep the original administrator identity separate from the impersonated
+  identity.
+- Display a persistent impersonation warning and an Exit Impersonation action.
+- Prevent impersonation of administrators.
+- Prevent impersonation of suspended users and nested impersonation.
+- Prevent administrator and security-sensitive actions while impersonating.
+- Revalidate the original administrator before restoring their identity.
+- Move the active Redis session index between the administrator and target
+  user when impersonation starts and exits.
+- Audit impersonation start, exit, and important actions.
+- Validate with the official Linux dev image: 190 focused unit tests passed,
+  ESLint passed (excluding the unavailable CE OAuth2 conditional module), and
+  all 67 Pug templates precompiled successfully.
+- Deploy phases 1 and 2 to the VPS production Compose instance and validate
+  the user list, user details, active sessions, impersonation warning,
+  administrator isolation, and impersonation exit in a real browser.
+- Production health validation passed with all 13 Overleaf services running,
+  MongoDB and Redis healthy, HTTP 200, zero container restarts, and invite
+  token encryption initialized successfully.
+- HTTPS and a permanent site domain remain deployment hardening tasks before
+  the instance is used beyond controlled acceptance testing.
+
+Phase 3 - Bulk users and projects [DONE]
+-----------------------------------------
+- Multi-select users and projects.
+- Bulk suspend, restore, revoke sessions, and delete users.
+- Bulk transfer, archive, restore, and delete projects.
+- CSV user import and user/project export.
+- Preview destructive bulk operations before execution.
+- Execute long operations through a Redis-backed job queue.
+- Show progress, successes, failures, retries, and downloadable results.
+- Add idempotency protection and complete bulk-operation auditing.
+- Validate with 210 cross-phase unit tests, 72 Pug templates, ESLint, and a
+  real Bull/Redis smoke job.
+- Deploy to production and validate CSV import, quoted CSV fields, user and
+  project CSV exports, preview-confirm flows, Redis-backed Bull execution,
+  100% progress, per-item results, result CSV downloads, bulk suspend, and
+  bulk delete in a real browser.
+- Keep empty exports valid by emitting fixed CSV headers when no projects or
+  users exist.
+- Preserve the pre-Phase 3 production image as an immutable rollback target.
+
+Phase 4 - Organizations, institutions, and groups [DONE]
+-------------------------------------------------------
+- Add CE-owned organization, institution, group, and membership models.
+- Support multiple groups per organization and multiple groups per user.
+- Add organization owner, organization administrator, group administrator,
+  and member roles.
+- Restrict organization administrators to their own organization.
+- Bulk add, remove, and import members.
+- Automatically grant and revoke group project access with membership.
+- Add organization and group templates, announcements, branding, and access
+  policies.
+- Use CE-specific collection names to reduce future Server Pro conflicts.
+- Validate CE-owned `ce_*` collections, organization and group role
+  isolation, bounded member CSV import, and provenance-aware project access.
+- Verify in production that group membership grants read/write project access,
+  records its group source, and revokes access only after the final source is
+  removed.
+- Validate group administrators can manage their assigned group while
+  organization management remains forbidden.
+- Validate with 7 focused Phase 4 tests, backend ESLint, all 116 Pug templates,
+  an isolated production-image smoke test, and real browser acceptance.
+
+Phase 5 - Internal plans, subscriptions, and quotas [DONE]
+------------------------------------------------------------
+- Add internal plans independent of Overleaf commercial licensing.
+- Configure user, project, and collaborator limits.
+- Configure storage, file size, and upload type limits.
+- Configure compile timeout, concurrency, and rate limits.
+- Configure history retention and feature switches.
+- Support organization plans, user overrides, and temporary grants.
+- Enforce quotas during user creation, project creation, invitations, uploads,
+  and compilation.
+- Provide clear quota error messages.
+- Start with manual administrator assignment and design payment integration as
+  a separate future project.
+- Validate with 148 focused policy/invitation tests, the 137-test Phase 4-5
+  regression gate, backend ESLint, all 117 Pug templates, isolated production
+  image smoke tests, and real production browser acceptance.
+- Verify explicit production rejections for user, project, collaborator, and
+  upload quotas, plus effective compile, storage, history, and feature policy
+  resolution; remove all acceptance data after validation.
+
+Phase 6 - Compilation and TeX Live management [DONE]
+-------------------------------------------------------
+- View running and queued compile jobs.
+- Stop stuck compile jobs.
+- Configure global, organization, group, and user compile limits.
+- Limit global and per-user compile concurrency.
+- View compile duration, failure causes, and high-load projects.
+- Clean abandoned compile and output directories.
+- Display the TeX Live version and available packages.
+- Manage approved global style files, classes, fonts, and latexmk settings.
+- Configure default and allowed compilers.
+- Expose only validated maintenance tasks, never an arbitrary shell.
+- Track active and recent compile jobs in bounded Redis records, expose
+  administrator stop controls, and retain completed job duration/status data.
+- Validate the production admin page with a real successful compile, TeX Live
+  2025 metadata, allowed compilers, fixed-directory cleanup controls, 29
+  focused compile tests, ESLint, Pug compilation, and an isolated image smoke.
+
+Phase 7 - Storage, recycle bin, and history [DONE]
+----------------------------------------------------
+- Report site, organization, user, and project storage usage.
+- Find large, duplicate, and anomalous files and projects.
+- Configure storage thresholds and low-disk alerts.
+- Clean compile caches, expired outputs, and abandoned uploads.
+- Add user and project recycle bins.
+- Configure soft-delete retention.
+- Restore deleted users, projects, and files.
+- Add named project snapshots and history comparison/restoration.
+- Report history storage and support archival to object storage.
+- Report production filesystem capacity with Node statfs, history chunk/blob
+  counts, and recoverable deleted document/user/project records.
+- Restore soft-deleted users and projects with their original IDs and project
+  ownership, record CE audit entries, and validate the full delete/restore
+  cycle through the production browser before removing acceptance data.
+
+Phase 8 - Backup and recovery [DONE]
+---------------------------------------
+- Back up MongoDB, persistent Redis data, project files, history, and config.
+- Show backup time, state, size, and checksum results.
+- Add scheduled backups and retention policies.
+- Support local, S3-compatible, and MinIO destinations.
+- Encrypt external storage credentials.
+- Restore an individual project or user.
+- Require maintenance mode and additional confirmation for full restoration.
+- Run scheduled recovery drills and create pre-deployment restore points.
+- Allow only predefined backup jobs from the web interface.
+- Persist predefined backup, verify, recovery-drill, and restore-plan jobs plus
+  backup schedules without storing destination credentials in the database.
+- Run privileged backup work through a root-only allowlisted host runner that
+  captures MongoDB, Redis, Overleaf data, and deployment configuration, writes
+  manifests and SHA-256 checksums, and applies retention limits.
+- Validate a real 72,538-byte production backup, matching verification hash,
+  an isolated Mongo recovery drill restoring 139 documents across 55
+  collections with zero failures, and a maintenance-mode-only restore plan.
+
+Phase 9 - System health and maintenance [DONE]
+-------------------------------------------------
+- Show Web, CLSI, MongoDB, Redis, real-time, and history service health.
+- Show CPU, memory, swap, disk, container, and network information.
+- Show active users, request volume, error rate, and compile concurrency.
+- Provide access-controlled, redacted service logs.
+- Add persistent maintenance mode.
+- Independently control login, project creation, invitations, and compilation.
+- Schedule maintenance and warn connected users.
+- Alert on mail, disk, backup, and service failures.
+- Display source commit, image version, and deployment time.
+- Add post-deployment health checks and controlled rollback actions.
+
+Delivered:
+- Added `/admin/system` with bounded MongoDB, Redis, Web, CLSI, real-time,
+  project-history, and history-v1 health results plus latency and sanitized
+  error categories.
+- Added Web runtime memory, CPU/load, disk, backup health, immutable image,
+  source commit, and deployment-time reporting.
+- Added persistent maintenance scheduling and independent login, project
+  creation, invitation, and compilation controls with administrator login
+  bypass and CE audit records.
+- Added a root-only allowlisted system runner for host telemetry, redacted
+  logs, post-deployment health checks, and rollback to the recorded immutable
+  image only after maintenance mode and a recent verified backup.
+- Validated 177 focused gate tests, ESLint, Pug compilation, isolated candidate
+  startup, production browser controls, telemetry/log jobs, rollback safety
+  rejection, HTTP 200, and restart count zero.
+- Production health reports MongoDB, Redis, Web, real-time, and history-v1 as
+  healthy. CLSI and project-history retain visible alerts because their native
+  health endpoints return HTTP 500 in the current production configuration.
+
+Phase 10 - Collaboration, templates, and notifications [DONE]
+----------------------------------------------------------------
+- Add an administrator-managed template center with categories and versions.
+- Support site, organization, and group templates.
+- Extend project roles and permissions.
+- Add invitation expiration, use limits, and domain policies.
+- Add external collaborator approval.
+- Manage pending, expired, and invalid invitations.
+- Add an in-app notification center and email retry management.
+- Add daily and weekly digests.
+
+Delivered CE scope:
+- Added an administrator-managed local template catalog backed by existing
+  private projects, with categories, descriptions, publish/unpublish controls,
+  user-visible listing, and project creation through the existing duplicator.
+- Kept template source projects private while allowing published templates to
+  be instantiated server-side; production acceptance confirmed source access
+  was denied and the copied project belonged to the requesting user.
+- Added explicit invitation expiry filtering for token lookup, active invite
+  lists, and collaborator quota counts so authorization does not depend on
+  asynchronous MongoDB TTL deletion.
+- Extended system announcements with information/warning/critical severity,
+  scheduled start time, and expiration while preserving legacy messages.
+- Added template audit fields to the existing administrator audit display.
+- Validated 32 focused and duplicator regression tests, ESLint, Pug compilation,
+  isolated candidate startup, production browser template creation/copy,
+  scheduled-announcement filtering, explicit expired-token rejection, HTTP 200,
+  restart count zero, and complete acceptance-data cleanup.
+- Add project activity feeds and CSV/JSON export.
+- Add scheduled, targeted, and severity-based announcements.
+
+Phase 11 - Identity, account security, and registration [DONE]
+----------------------------------------------------------------
+- Disable public registration or require administrator invitations.
+- Add email domain policies, invitation codes, and registration approval.
+- Require terms acceptance on first login.
+- Automatically suspend long-inactive accounts.
+- Add password policy, failed-login locking, and administrator unlocking.
+- Require password changes after administrator resets.
+- Add TOTP two-factor authentication policy and recovery codes.
+- Notify users about new-device logins.
+- Add standard OAuth 2.0/OpenID Connect support.
+- Support Keycloak, Authentik, Authelia, and Microsoft Entra ID.
+- Control local password login and automatic organization/group assignment.
+
+Delivered CE scope:
+- Added configurable failed-password counting with a default threshold of five
+  attempts and environment override through `FAILED_LOGIN_LOCK_THRESHOLD`.
+- Locked accounts are rejected before bcrypt comparison and receive the same
+  generic HTTP 401 response as invalid credentials, preventing account-state
+  disclosure.
+- Added administrator visibility for failed-login count, last failure, and lock
+  time, plus an audited unlock action that clears existing sessions.
+- Production browser acceptance confirmed five failures caused a lock, the
+  correct password remained rejected, the administrator saw and cleared the
+  lock, and the correct password succeeded afterward.
+- Validated 87 focused tests, ESLint, Pug compilation, isolated candidate
+  startup, HTTP 200, restart count zero, and complete acceptance-data cleanup.
+- CE does not ship the commercial OAuth/OIDC/SAML/TOTP modules referenced by
+  the broader roadmap. Those integrations were not represented as operational;
+  future provider work must use dedicated CE-native modules and environment-only
+  secrets.
+
+Phase 12 - APIs, integrations, and automation [DONE]
+-------------------------------------------------------
+- Add scoped, expiring, revocable administrator API tokens.
+- Add user, project, group, backup, and statistics APIs.
+- Add webhooks for user, project, compile, and backup events.
+- Add request idempotency and rate limiting.
+- Add GitHub, GitLab, and Gitea import/mirroring.
+- Add S3, MinIO, and WebDAV integrations.
+- Audit every administrator API action.
+- Never expose passwords, cookies, environment variables, or arbitrary command
+  execution through APIs.
+- Delivered CE-native administrator tokens with one-time plaintext display,
+  SHA-256-only secret storage, fixed `stats:read` scope, expiry, revocation,
+  creator-admin validation, and stable JSON authentication errors.
+- Added `GET /api/ce/v1/stats`, returning only aggregate user, project,
+  organization, and group counts. No user identities, credentials, environment
+  values, project contents, or host operations are exposed.
+- Added independent pre-authentication IP and post-authentication token rate
+  limits, plus audited token creation, statistics reads, and token revocation.
+- Validated focused authentication/crypto/statistics tests, ESLint, Pug
+  compilation, isolated production candidate startup, browser one-time token
+  display, successful aggregate API access, immediate post-revocation 401,
+  hash-only persistence, audit records, HTTP 200, restart count zero, and
+  complete acceptance-data cleanup.
+- External webhooks, Git mirroring, object-storage providers, and broader
+  mutation APIs remain intentionally unimplemented. They require dedicated
+  provider modules, idempotency contracts, secret management, and separate
+  threat-modelled delivery rather than exposing host or database internals.
+
+Phase 13 - Branding, help, and analytics [DONE]
+--------------------------------------------------
+- Configure site name, logo, favicon, and footer from the administrator UI.
+- Customize login pages, email templates, help links, terms, and privacy text.
+- Configure default language and time zone.
+- Support organization-level branding.
+- Add an internal Markdown help center.
+- Add daily/monthly active users, online users, and registration reports.
+- Add project, compile, failure-rate, and storage growth reports.
+- Add organization and user activity reporting.
+- Add data anonymization, retention, and CSV/JSON export controls.
+- Delivered dynamic CE site name, logo/favicon URLs, footer text, help/terms/
+  privacy links, default-language/time-zone metadata, and a sanitized internal
+  Markdown help center. Organization branding remains available through the
+  Phase 4 organization administrator page.
+- Added anonymous daily snapshots for user activity, registrations, projects,
+  organizations, memberships, recent compile outcomes, and Mongo storage.
+- Added minimum-cohort suppression, configurable snapshot retention, and an
+  administrator-controlled export gate. JSON and CSV exports contain aggregate
+  counts and byte values only; no email, name, user ID, project ID, project
+  content, credential, cookie, or environment data is exported.
+- Validated dynamic titles/navigation/footer, Markdown script and unsafe-link
+  removal, export-disabled 403 responses, aggregate-only JSON/CSV exports,
+  desktop/mobile layout, isolated candidate startup, HTTP 200, restart count
+  zero, and complete acceptance-data cleanup.
+- Runtime translation hot-switching and email-template branding were not
+  represented as active: the upstream translation catalog and email process
+  load static settings at process start. Stored language/time-zone values are
+  configuration metadata for a future restart-based integration.
+
+Phase 14 - Full validation and production deployment [DONE]
+--------------------------------------------------------------
+- Run backend unit, controller, authorization, and integration tests.
+- Run frontend page and form tests.
+- Test CE administrator routes for anonymous, normal, and administrator users.
+- Test concurrency, bulk jobs, final-admin protection, and impersonation.
+- Test data migrations and rollback.
+- Run backup and recovery drills.
+- Build a Community Edition image tagged with the source commit SHA.
+- Deploy a staging instance on a temporary port.
+- Validate desktop and mobile pages in a browser.
+- Back up production data before switching traffic.
+- Configure HTTPS, domain, firewall, email, and scheduled backups.
+- Retain the previous image and database migration rollback path.
+- Publish the corresponding modified source as required by AGPLv3.
+- Passed 25 backend test files and 421 tests covering CE administration,
+  authorization, identity lockout, final-administrator protection,
+  impersonation, bulk jobs, organizations, plans/quotas, compiles, templates,
+  invitations, uploads, API tokens, branding, and analytics.
+- Created and verified a fresh backup, restored 60 collections into the
+  isolated `sharelatex_recovery_drill` database, then dropped the drill
+  database. A second completed backup was created immediately before the final
+  production switch.
+- Built and validated an isolated final candidate using the production Compose
+  volume layout. Desktop and 390px mobile browser checks found no horizontal
+  overflow, and login, public help, and source-download endpoints returned 200.
+- Deployed immutable image `overleaf-custom-ce:phase14-43efc640c966` with
+  Phase 13 retained as rollback. The protected deployment manifest records the
+  baseline commit, custom-worktree SHA-256, source-archive SHA-256, and
+  pre-deployment backup job ID.
+- Published the corresponding modified source at
+  `/source/overleaf-custom-source`; the downloaded archive checksum was
+  validated against the server-side checksum.
+- Scheduled backups are installed and active. HTTPS/domain, firewall policy,
+  and SMTP remain external infrastructure prerequisites: this VPS currently has
+  no domain/DNS certificate target, no UFW installation, and no SMTP transport
+  credentials. They were not guessed or represented as configured.

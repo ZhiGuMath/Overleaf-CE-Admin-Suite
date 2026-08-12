@@ -1,0 +1,55 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1 Administrator API Tokens
+			if plaintextToken
+				.alert.alert-warning
+					strong Copy this token now. It will not be shown again.
+					pre= plaintextToken
+			h2 Create token
+			form(method='post', action='/admin/api-tokens')
+				input(type='hidden', name='_csrf', value=csrfToken)
+				.row
+					.col-md-5.form-group
+						label.form-label Name
+						input.form-control(name='name', required, maxlength='255')
+					.col-md-4.form-group
+						label.form-label Scope
+						select.form-control(name='scope')
+							option(value='stats:read') Statistics: read
+					.col-md-3.form-group
+						label.form-label Expires in days
+						input.form-control(type='number', name='expiresInDays', min='1', max='365', value='30', required)
+				button.btn.btn-primary(type='submit') Create token
+			hr
+			h2 Tokens
+			if tokens.length
+				table.table.table-striped
+					thead
+						tr
+							th Name
+							th Prefix
+							th Scopes
+							th Expires
+							th Last used
+							th Status
+							th
+					tbody
+						each token in tokens
+							tr
+								td= token.name
+								td= token.secretPrefix
+								td= token.scopes.join(', ')
+								td= token.expiresAt
+								td= token.lastUsedAt || 'Never'
+								td= token.revokedAt ? 'Revoked' : (new Date(token.expiresAt) <= new Date() ? 'Expired' : 'Active')
+								td
+									if !token.revokedAt
+										form(method='post', action=`/admin/api-tokens/${token.tokenId}/revoke`)
+											input(type='hidden', name='_csrf', value=csrfToken)
+											button.btn.btn-danger.btn-sm(type='submit') Revoke
+			else
+				p.text-muted No administrator API tokens.

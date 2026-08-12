@@ -1,0 +1,59 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.row
+				.col-sm-12
+					a.btn.btn-secondary.row-spaced(href='/admin/projects') Back to projects
+					h1= project.name
+					p
+						code= project._id
+
+			.row
+				.col-md-7
+					.card
+						.card-body
+							h2 Project details
+							dl
+								dt Owner
+								dd= owner ? owner.email : 'Unknown owner'
+								dt Compiler
+								dd= project.compiler || 'Default'
+								dt Last updated
+								dd= project.lastUpdated ? moment(project.lastUpdated).format('YYYY-MM-DD HH:mm') : 'Unknown'
+								dt Archived
+								dd= project.archived ? 'Yes' : 'No'
+							.d-flex.gap-2
+								a.btn.btn-primary(href=`/project/${project._id}`) Open project
+
+					.card.row-spaced
+						.card-body
+							h2 Transfer ownership
+							p.text-muted The previous owner remains a collaborator when limits allow.
+							form(method='post', action=`/admin/projects/${project._id}/transfer`)
+								input(name='_csrf', type='hidden', value=csrfToken)
+								.form-group
+									label.form-label(for='admin-new-owner') New owner email
+									input#admin-new-owner.form-control(
+										name='newOwnerEmail',
+										type='email',
+										required
+									)
+								button.btn.btn-primary(type='submit') Transfer ownership
+
+				.col-md-5
+					.card.border-danger
+						.card-body
+							h2 Delete project
+							p The project is soft-deleted and can be recovered during the configured retention period.
+							form(method='post', action=`/admin/projects/${project._id}/delete`)
+								input(name='_csrf', type='hidden', value=csrfToken)
+								.form-group
+									label.form-label(for='admin-confirm-project') Type #{ project.name } to confirm
+									input#admin-confirm-project.form-control(
+										name='confirmName',
+										required,
+										autocomplete='off'
+									)
+								button.btn.btn-danger(type='submit') Delete project

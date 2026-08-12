@@ -1,0 +1,54 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.row
+				.col-sm-12
+					.card
+						.card-body
+							.page-header
+								h1 Confirm Bulk User Operation
+								p.text-muted Review every target before applying the operation.
+
+							.alert.alert-warning(role='alert')
+								strong Action:
+								| 
+								span= action
+								br
+								span This operation applies to #{ users.length } users and is audited per user.
+
+							.table-responsive
+								table.table.table-striped.align-middle
+									thead
+										tr
+											th User
+											th Current status
+									tbody
+										each user in users
+											tr
+												td
+													strong= [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email
+													br
+													span= user.email
+													br
+													code= user._id
+												td= user.suspended ? 'Suspended' : 'Active'
+
+							form(method='post', action='/admin/users/bulk/execute')
+								input(name='_csrf', type='hidden', value=csrfToken)
+								input(name='action', type='hidden', value=action)
+								input(name='operationId', type='hidden', value=operationId)
+								each user in users
+									input(name='userIds', type='hidden', value=String(user._id))
+								.row.row-spaced
+									.col-sm-6
+										label.form-label(for='admin-user-bulk-confirm') Type APPLY to confirm
+										input#admin-user-bulk-confirm.form-control(
+											name='confirm'
+											required
+											autocomplete='off'
+										)
+									.col-sm-6.d-flex.align-items-end.gap-2
+										button.btn.btn-danger(type='submit') Apply bulk operation
+										a.btn.btn-secondary(href='/admin/users') Cancel

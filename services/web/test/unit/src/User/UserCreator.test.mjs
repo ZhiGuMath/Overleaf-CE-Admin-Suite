@@ -100,6 +100,12 @@ describe('UserCreator', function () {
       })
     )
 
+    vi.doMock('../../../../app/src/Features/CePlans/CePolicyResolver', () => ({
+      default: {
+        promises: { assertCanCreateUser: sinon.stub().resolves() },
+      },
+    }))
+
     ctx.UserCreator = (await import(modulePath)).default
 
     ctx.email = 'bob.oswald@gmail.com'

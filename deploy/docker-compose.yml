@@ -1,0 +1,55 @@
+services:
+  sharelatex:
+    image: overleaf-custom-ce:phase2
+    container_name: sharelatex
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "80:80"
+    stop_grace_period: 60s
+    env_file:
+      - ./overleaf.env
+    volumes:
+      - /opt/overleaf-data/sharelatex:/var/lib/overleaf
+
+  mongo:
+    image: mongo:8.0
+    container_name: mongo
+    restart: unless-stopped
+    command: --replSet overleaf --bind_ip_all
+    environment:
+      MONGO_INITDB_DATABASE: sharelatex
+    extra_hosts:
+      - mongo:127.0.0.1
+    volumes:
+      - /opt/overleaf-data/mongo:/data/db
+      - /opt/overleaf-src/bin/shared/mongodb-init-replica-set.js:/docker-entrypoint-initdb.d/mongodb-init-replica-set.js:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - echo 'db.stats().ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  redis:
+    image: redis:6.2
+    container_name: redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - /opt/overleaf-data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+networks:
+  default:
+    name: overleaf

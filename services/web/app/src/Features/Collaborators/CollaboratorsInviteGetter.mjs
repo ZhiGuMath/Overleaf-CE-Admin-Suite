@@ -8,6 +8,7 @@ async function getAllInvites(projectId) {
   const invites = await ProjectInvite.find({
     projectId,
     reusable: { $ne: true },
+    expires: { $gt: new Date() },
   })
     .select('_id email privileges')
     .exec()
@@ -24,6 +25,7 @@ async function getEditInviteCount(projectId) {
     projectId,
     privileges: { $ne: PrivilegeLevels.READ_ONLY },
     reusable: { $ne: true },
+    expires: { $gt: new Date() },
   }).exec()
   return count
 }
@@ -33,6 +35,7 @@ async function getInviteByToken(projectId, tokenString) {
   const invite = await ProjectInvite.findOne({
     projectId,
     tokenHmac: CollaboratorsInviteHelper.hashInviteToken(tokenString),
+    $or: [{ expires: null }, { expires: { $gt: new Date() } }],
   }).exec()
 
   if (invite == null) {

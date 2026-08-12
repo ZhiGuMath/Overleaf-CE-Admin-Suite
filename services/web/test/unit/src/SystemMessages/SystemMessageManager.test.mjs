@@ -6,7 +6,11 @@ const modulePath =
 
 describe('SystemMessageManager', function () {
   beforeEach(async function (ctx) {
-    ctx.messages = ['messages-stub']
+    ctx.messages = [
+      { content: 'active' },
+      { content: 'future', startsAt: new Date('2030-01-01') },
+      { content: 'expired', expiresAt: new Date('2020-01-01') },
+    ]
     ctx.SystemMessage = {
       find: sinon.stub().returns({
         exec: sinon.stub().resolves(ctx.messages),
@@ -25,13 +29,13 @@ describe('SystemMessageManager', function () {
   })
 
   describe('getMessage', function () {
-    beforeEach(function (ctx) {
-      ctx.SystemMessageManager._cachedMessages = ctx.messages
+    beforeEach(async function (ctx) {
+      await ctx.SystemMessageManager.promises.refreshCache()
       ctx.result = ctx.SystemMessageManager.getMessages()
     })
 
-    it('should return the messages', function (ctx) {
-      ctx.result.should.equal(ctx.messages)
+    it('should return only active messages', function (ctx) {
+      ctx.result.should.deep.equal([{ content: 'active' }])
     })
   })
 

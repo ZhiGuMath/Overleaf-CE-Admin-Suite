@@ -225,6 +225,10 @@ describe('UserPagesController', function () {
   })
 
   describe('loginForm', function () {
+    beforeEach(function (ctx) {
+      ctx.UserGetter.promises.getUser.resolves({ _id: 'admin-id' })
+    })
+
     it('should render the login page', async function (ctx) {
       await new Promise((resolve, reject) => {
         ctx.res.callback = () => {
@@ -237,6 +241,13 @@ describe('UserPagesController', function () {
           ctx.rejectOnError(reject)
         )
       })
+    })
+
+    it('should redirect clean CE installations to launchpad', async function (ctx) {
+      ctx.UserGetter.promises.getUser.resolves(null)
+      await ctx.UserPagesController.loginPage(ctx.req, ctx.res)
+      expect(ctx.res.redirectedTo).to.equal('/launchpad')
+      expect(ctx.res.rendered).to.be.false
     })
 
     describe('when an explicit redirect is set via query string', function () {

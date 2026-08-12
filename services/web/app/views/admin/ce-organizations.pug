@@ -1,0 +1,77 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1 Organizations and Institutions
+			.row
+				.col-md-7
+					h2 Organizations
+					if organizations.length
+						table.table.table-striped
+							thead
+								tr
+									th Name
+									th Slug
+									th
+							tbody
+								each organization in organizations
+									tr
+										td= organization.name
+										td: code= organization.slug
+										td: a.btn.btn-sm.btn-secondary(href=`/manage/organizations/${organization._id}`) Manage
+					else
+						p.text-muted No organizations configured.
+				.col-md-5
+					h2 Create organization
+					form(method='post', action='/manage/organizations')
+						input(type='hidden', name='_csrf', value=csrfToken)
+						.form-group
+							label.form-label(for='organization-name') Name
+							input#organization-name.form-control(name='name', required, maxlength='255')
+						.form-group
+							label.form-label(for='organization-slug') Slug
+							input#organization-slug.form-control(name='slug', required, pattern='[a-z0-9](?:[a-z0-9]|-)*')
+						.form-group
+							label.form-label(for='organization-owner') Owner user ID
+							input#organization-owner.form-control(name='ownerId', required)
+						.form-group
+							label.form-label(for='organization-institution') Institution
+							select#organization-institution.form-control(name='institutionId')
+								option(value='') None
+								each institution in institutions
+									option(value=institution._id)= institution.name
+						button.btn.btn-primary(type='submit') Create organization
+				hr
+				h2 Institutions
+				.row
+					.col-md-7
+						if institutions.length
+							table.table.table-striped
+								thead
+									tr
+										th Name
+										th Country
+										th Domains
+								tbody
+									each institution in institutions
+										tr
+											td= institution.name
+											td= institution.countryCode || ''
+											td= (institution.domains || []).join(', ')
+						else
+							p.text-muted No institutions configured.
+					.col-md-5
+						form(method='post', action='/manage/institutions')
+							input(type='hidden', name='_csrf', value=csrfToken)
+							.form-group
+								label.form-label(for='institution-name') Name
+								input#institution-name.form-control(name='name', required)
+							.form-group
+								label.form-label(for='institution-country') Country code
+								input#institution-country.form-control(name='countryCode', maxlength='2')
+							.form-group
+								label.form-label(for='institution-domains') Email domains
+								input#institution-domains.form-control(name='domains', placeholder='example.edu, research.org')
+							button.btn.btn-primary(type='submit') Create institution

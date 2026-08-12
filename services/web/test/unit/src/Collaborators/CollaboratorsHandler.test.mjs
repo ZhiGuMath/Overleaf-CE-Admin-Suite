@@ -19,6 +19,7 @@ const sleep = setTimeout
 
 describe('CollaboratorsHandler', function () {
   beforeEach(async function (ctx) {
+    vi.resetModules()
     ctx.userId = new ObjectId()
     ctx.addingUserId = new ObjectId()
     ctx.project = {
@@ -112,6 +113,21 @@ describe('CollaboratorsHandler', function () {
       '../../../../app/src/Features/Project/ProjectAuditLogHandler',
       () => ({
         default: ctx.ProjectAuditLogHandler,
+      })
+    )
+
+    vi.doMock('../../../../app/src/Features/CePlans/CePolicyResolver', () => ({
+      default: {
+        promises: { assertCanAddCollaborator: sinon.stub().resolves() },
+      },
+    }))
+
+    vi.doMock(
+      '../../../../app/src/Features/ServerAdmin/CeMaintenanceManager.mjs',
+      () => ({
+        default: {
+          promises: { assertOperationEnabled: sinon.stub().resolves() },
+        },
       })
     )
 

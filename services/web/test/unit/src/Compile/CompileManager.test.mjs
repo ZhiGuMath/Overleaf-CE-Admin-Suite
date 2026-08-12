@@ -75,9 +75,47 @@ describe('CompileManager', function () {
         client: () =>
           (ctx.rclient = {
             auth() {},
+            incr: sinon.stub().resolves(1),
+            expire: sinon.stub().resolves(),
+            decr: sinon.stub().resolves(0),
           }),
       },
     }))
+
+    vi.doMock('../../../../app/src/Features/CePlans/CePolicyResolver', () => ({
+      default: {
+        promises: {
+          getCompileLimits: sinon.stub().resolves({
+            timeout: null,
+            concurrency: 1,
+            requestsPerMinute: null,
+          }),
+        },
+      },
+    }))
+
+    vi.doMock(
+      '../../../../app/src/Features/Compile/CeCompileJobManager.mjs',
+      () => ({
+        default: {
+          promises: {
+            startJob: sinon.stub().resolves(),
+            finishJob: sinon.stub().resolves(),
+          },
+        },
+      })
+    )
+
+    vi.doMock(
+      '../../../../app/src/Features/ServerAdmin/CeMaintenanceManager.mjs',
+      () => ({
+        default: {
+          promises: {
+            assertOperationEnabled: sinon.stub().resolves(),
+          },
+        },
+      })
+    )
 
     vi.doMock(
       '../../../../app/src/Features/Project/ProjectRootDocManager',

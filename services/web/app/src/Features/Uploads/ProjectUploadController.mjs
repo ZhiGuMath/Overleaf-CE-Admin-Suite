@@ -21,6 +21,7 @@ import {
 import DocumentConversionManager from './DocumentConversionManager.mjs'
 import ProjectOptionsHandler from '../Project/ProjectOptionsHandler.mjs'
 import AnalyticsManager from '../Analytics/AnalyticsManager.mjs'
+import CePolicyResolver from '../CePlans/CePolicyResolver.mjs'
 
 const defaultsDeep = lodash.defaultsDeep
 
@@ -41,10 +42,16 @@ const upload = multer(
  * @param {any} res
  * @param {any} next
  */
-function uploadProject(req, res, next) {
+async function uploadProject(req, res, next) {
   const timer = new metrics.Timer('project-upload')
   const userId = SessionManager.getLoggedInUserId(req.session)
   const { path } = req.file
+  try {
+    await CePolicyResolver.promises.assertCanUpload(userId, req.file.size)
+  } catch (error) {
+    await fsPromises.unlink(path).catch(() => {})
+    return next(error)
+  }
   const name = Path.basename(req.body.name, '.zip')
   return ProjectUploadManager.createProjectFromZipArchive(
     userId,
@@ -87,6 +94,12 @@ async function uploadFile(req, res, next) {
   const { path } = req.file
   const projectId = req.params.Project_id
   const userId = SessionManager.getLoggedInUserId(req.session)
+  try {
+    await CePolicyResolver.promises.assertCanUpload(userId, req.file.size)
+  } catch (error) {
+    await fsPromises.unlink(path).catch(() => {})
+    throw error
+  }
   let { folder_id: folderId } = req.query
   if (name == null || name.length === 0 || name.length > 150) {
     await fsPromises.unlink(path).catch(unlinkErr => {

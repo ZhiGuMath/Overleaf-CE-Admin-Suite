@@ -183,6 +183,14 @@ describe('UserDeleter', function () {
       default: ctx.EmailHandler,
     }))
 
+    vi.doMock('../../../../app/src/infrastructure/mongodb.mjs', () => ({
+      db: {
+        users: {
+          insertOne: (ctx.insertUser = sinon.stub().resolves()),
+        },
+      },
+    }))
+
     ctx.UserDeleter = (await import(modulePath)).default
   })
 
@@ -623,6 +631,47 @@ describe('UserDeleter', function () {
       } finally {
         expect(error).to.be.instanceof(Error)
       }
+    })
+  })
+
+  describe('restoreDeletedUser', function () {
+    beforeEach(function (ctx) {
+      ctx.deletedUser = new DeletedUser({
+        user: ctx.user,
+        deleterData: { deletedUserId: ctx.userId },
+      })
+      ctx.DeletedUserMock.expects('findOne')
+        .withArgs({ 'deleterData.deletedUserId': ctx.userId })
+        .chain('exec')
+        .resolves(ctx.deletedUser)
+    })
+
+    it('restores the user with the original ID', async function (ctx) {
+      ctx.UserMock.expects('findOne').chain('exec').resolves(null)
+      ctx.DeletedUserMock.expects('deleteOne')
+        .withArgs({ _id: ctx.deletedUser._id })
+        .chain('exec')
+        .resolves()
+
+      await ctx.UserDeleter.promises.restoreDeletedUser(ctx.userId)
+
+      expect(ctx.insertUser).to.have.been.calledOnce
+      expect(ctx.insertUser.firstCall.args[0]._id.toString()).to.equal(
+        ctx.userId.toString()
+      )
+      ctx.DeletedUserMock.verify()
+    })
+
+    it('rejects a live ID or email conflict', async function (ctx) {
+      ctx.UserMock.expects('findOne').chain('exec').resolves(ctx.user)
+      let message
+      try {
+        await ctx.UserDeleter.promises.restoreDeletedUser(ctx.userId)
+      } catch (error) {
+        message = error.message
+      }
+      expect(message).to.equal('A live user already has this ID or email')
+      expect(ctx.insertUser).not.to.have.been.called
     })
   })
 

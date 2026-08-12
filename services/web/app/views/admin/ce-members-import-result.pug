@@ -1,0 +1,22 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1 Member Import Results
+				p: a(href=`/manage/groups/${group._id}`) Return to #{group.name}
+			table.table.table-striped
+				thead
+					tr
+						th Row
+						th Email
+						th Role
+						th Result
+				tbody
+					each result in results
+						tr
+							td= result.row
+							td= result.email
+							td= result.role
+							td= result.success ? 'Added' : result.error

@@ -13,7 +13,9 @@ const modulePath =
 describe('AuthenticationManager', function () {
   beforeEach(async function (ctx) {
     tk.freeze(Date.now())
-    ctx.settings = { security: { bcryptRounds: 4 } }
+    ctx.settings = {
+      security: { bcryptRounds: 4, failedLoginLockThreshold: 5 },
+    }
     ctx.HaveIBeenPwned = {
       promises: {
         checkPasswordForReuse: sinon.stub().resolves(false),
@@ -185,7 +187,7 @@ describe('AuthenticationManager', function () {
               loginEpoch: ctx.user.loginEpoch,
             },
             {
-              $inc: { loginEpoch: 1 },
+              $inc: { loginEpoch: 1, failedLoginCount: 1 },
               $set: { lastFailedLogin: new Date() },
             }
           )
@@ -193,6 +195,38 @@ describe('AuthenticationManager', function () {
 
         it('should not return the user', function (ctx) {
           expect(ctx.result).to.equal(null)
+        })
+
+        it('should lock the account at the configured threshold', async function (ctx) {
+          ctx.user.failedLoginCount = 4
+          await ctx.AuthenticationManager.promises.authenticate(
+            { email: ctx.email },
+            'notthecorrectpassword',
+            null,
+            { enforceHIBPCheck: false }
+          )
+          expect(
+            ctx.User.updateOne.calledWith(
+              sinon.match.any,
+              sinon.match({
+                $set: sinon.match({ lockedAt: sinon.match.date }),
+              })
+            )
+          ).to.equal(true)
+        })
+
+        it('should reject locked accounts before bcrypt comparison', async function (ctx) {
+          ctx.user.lockedAt = new Date()
+          ctx.bcrypt.compare = sinon.stub()
+          await expect(
+            ctx.AuthenticationManager.promises.authenticate(
+              { email: ctx.email },
+              'testpassword',
+              null,
+              { enforceHIBPCheck: false }
+            )
+          ).to.be.rejectedWith(AuthenticationErrors.AccountLockedError)
+          sinon.assert.notCalled(ctx.bcrypt.compare)
         })
       })
 

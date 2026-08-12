@@ -1,0 +1,61 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.row
+				.col-sm-12
+					.card
+						.card-body
+							.page-header
+								h1 Confirm Bulk Project Operation
+								p.text-muted Review every project before applying the operation.
+
+							.alert.alert-warning(role='alert')
+								strong Action:
+								| 
+								span= action
+								if newOwnerEmail
+									br
+									strong New owner:
+									| 
+									span= newOwnerEmail
+								br
+								span This operation applies to #{ results.length } projects and is audited per project owner.
+
+							.table-responsive
+								table.table.table-striped.align-middle
+									thead
+										tr
+											th Project
+											th Owner
+											th Current state
+									tbody
+										each result in results
+											tr
+												td
+													strong= result.project.name
+													br
+													code= result.project._id
+												td= result.owner ? result.owner.email : 'Unknown owner'
+												td= result.project.archived ? 'Archived' : 'Active'
+
+							form(method='post', action='/admin/projects/bulk/execute')
+								input(name='_csrf', type='hidden', value=csrfToken)
+								input(name='action', type='hidden', value=action)
+								input(name='operationId', type='hidden', value=operationId)
+								if newOwnerEmail
+									input(name='newOwnerEmail', type='hidden', value=newOwnerEmail)
+								each result in results
+									input(name='projectIds', type='hidden', value=String(result.project._id))
+								.row.row-spaced
+									.col-sm-6
+										label.form-label(for='admin-project-bulk-confirm') Type APPLY to confirm
+										input#admin-project-bulk-confirm.form-control(
+											name='confirm'
+											required
+											autocomplete='off'
+										)
+									.col-sm-6.d-flex.align-items-end.gap-2
+										button.btn.btn-danger(type='submit') Apply bulk operation
+										a.btn.btn-secondary(href='/admin/projects') Cancel

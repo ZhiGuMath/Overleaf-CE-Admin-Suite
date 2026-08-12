@@ -1,0 +1,127 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1 System Health and Maintenance
+			if alerts.length
+				.alert.alert-warning
+					strong Attention required
+					ul
+						each alert in alerts
+							li= alert
+			h2 Service health
+			table.table.table-striped
+				thead
+					tr
+						th Service
+						th Status
+						th Latency
+						th Error category
+				tbody
+					each service in services
+						tr
+							td= service.name
+							td= service.status
+							td #{service.latencyMs} ms
+							td= service.errorCode || ''
+			.row
+				.col-md-6
+					h2 Runtime resources
+					dl.dl-horizontal
+						dt Web uptime
+						dd #{resources.uptimeSeconds} seconds
+						dt Resident memory
+						dd= resources.residentMemoryBytes
+						dt Heap used
+						dd= resources.heapUsedBytes
+						dt Host memory free
+						dd= resources.freeMemoryBytes
+						dt CPU count
+						dd= resources.cpuCount
+						dt Load average
+						dd= resources.loadAverage.join(', ')
+						dt Disk total
+						dd= resources.disk.totalBytes || resources.disk.errorCode
+						dt Disk available
+						dd= resources.disk.availableBytes || ''
+				.col-md-6
+					h2 Deployment
+					dl.dl-horizontal
+						dt Source commit
+						dd= deployment.sourceCommit
+						dt Image version
+						dd= deployment.imageVersion
+						dt Deployed at
+						dd= deployment.deployedAt
+						dt Latest backup
+						dd= latestBackup ? latestBackup.status : 'none'
+			hr
+			.row
+				.col-md-7
+					h2 Maintenance controls
+					form(method='post', action='/admin/system/settings')
+						input(type='hidden', name='_csrf', value=csrfToken)
+						.form-group
+							label.form-label Maintenance mode
+							select.form-control(name='maintenanceEnabled')
+								option(value='false', selected=!systemSettings.maintenance.enabled) Disabled
+								option(value='true', selected=systemSettings.maintenance.enabled) Enabled
+						.form-group
+							label.form-label Message
+							textarea.form-control(name='maintenanceMessage', maxlength='2000')= systemSettings.maintenance.message
+						.form-group
+							label.form-label Starts at
+							input.form-control(type='datetime-local', name='startsAt', value=systemSettings.maintenance.startsAt ? new Date(systemSettings.maintenance.startsAt).toISOString().slice(0, 16) : '')
+						.form-group
+							label.form-label Ends at
+							input.form-control(type='datetime-local', name='endsAt', value=systemSettings.maintenance.endsAt ? new Date(systemSettings.maintenance.endsAt).toISOString().slice(0, 16) : '')
+						each label, operation in { login: 'Login', projectCreation: 'Project creation', invitations: 'Invitations', compile: 'Compilation' }
+							.form-group
+								label.form-label= label
+								select.form-control(name=operation)
+									option(value='true', selected=systemSettings.operations[operation]) Enabled
+									option(value='false', selected=!systemSettings.operations[operation]) Disabled
+						button.btn.btn-primary(type='submit') Save controls
+				.col-md-5
+					h2 Controlled host operation
+					form(method='post', action='/admin/system/jobs')
+						input(type='hidden', name='_csrf', value=csrfToken)
+						.form-group
+							label.form-label Operation
+							select.form-control(name='operation')
+								option(value='telemetry') Refresh host telemetry
+								option(value='logs') Capture redacted logs
+								option(value='health-check') Post-deployment health check
+								option(value='rollback') Roll back to recorded image
+						.form-group
+							label.form-label Service
+							select.form-control(name='service')
+								option(value='') All applicable services
+								each service in ['sharelatex', 'mongo', 'redis', 'clsi', 'real-time', 'history']
+									option(value=service)= service
+						button.btn.btn-primary(type='submit') Queue operation
+			hr
+			h2 Recent system jobs
+			if jobs.length
+				table.table.table-striped
+					thead
+						tr
+							th ID
+							th Operation
+							th Service
+							th Status
+							th Result
+							th Created
+					tbody
+						each job in jobs
+							tr
+								td= job._id
+								td= job.operation
+								td= job.service || ''
+								td= job.status
+								td= job.error || (job.result && job.result.summary) || ''
+								td= job.createdAt
+			else
+				p.text-muted No system jobs.

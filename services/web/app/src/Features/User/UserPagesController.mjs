@@ -259,7 +259,17 @@ const UserPagesController = {
     })
   },
 
-  loginPage(req, res) {
+  loginPage: expressify(async function (req, res) {
+    if (!Features.hasFeature('saas')) {
+      const admin = await UserGetter.promises.getUser(
+        { isAdmin: true },
+        { _id: 1 }
+      )
+      if (!admin) {
+        return res.redirect('/launchpad')
+      }
+    }
+
     // if user is being sent to /login with explicit redirect (redir=/foo),
     // such as being sent from the editor to /login, then set the redirect explicitly
     if (
@@ -278,7 +288,7 @@ const UserPagesController = {
       login_support_text: Settings.nav?.login_support_text,
       metadata,
     })
-  },
+  }),
 
   /**
    * Landing page for users who may have received one-time login

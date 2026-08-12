@@ -89,6 +89,7 @@ describe('CollaboratorsInviteGetter', function () {
         projectId: ctx.projectId,
         privileges: { $ne: 'readOnly' },
         reusable: { $ne: true },
+        expires: { $gt: sinon.match.date },
       })
       expect(count).to.equal(2)
     })
@@ -136,7 +137,11 @@ describe('CollaboratorsInviteGetter', function () {
         await ctx.call()
         ctx.ProjectInvite.find.callCount.should.equal(1)
         ctx.ProjectInvite.find
-          .calledWith({ projectId: ctx.projectId, reusable: { $ne: true } })
+          .calledWith({
+            projectId: ctx.projectId,
+            reusable: { $ne: true },
+            expires: { $gt: sinon.match.date },
+          })
           .should.equal(true)
       })
     })
@@ -178,7 +183,11 @@ describe('CollaboratorsInviteGetter', function () {
         await ctx.call()
         ctx.ProjectInvite.findOne.callCount.should.equal(1)
         ctx.ProjectInvite.findOne
-          .calledWith({ projectId: ctx.projectId, tokenHmac: ctx.tokenHmac })
+          .calledWith({
+            projectId: ctx.projectId,
+            tokenHmac: ctx.tokenHmac,
+            $or: [{ expires: null }, { expires: { $gt: sinon.match.date } }],
+          })
           .should.equal(true)
       })
     })

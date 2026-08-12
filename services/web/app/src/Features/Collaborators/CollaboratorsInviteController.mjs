@@ -23,6 +23,8 @@ import PrivilegeLevels, {
 import SplitTestHandler from '../SplitTests/SplitTestHandler.mjs'
 import SubscriptionGroupHandler from '../Subscription/SubscriptionGroupHandler.mjs'
 import SubscriptionLocator from '../Subscription/SubscriptionLocator.mjs'
+import CePolicyResolver from '../CePlans/CePolicyResolver.mjs'
+import CeMaintenanceManager from '../ServerAdmin/CeMaintenanceManager.mjs'
 
 // This rate limiter allows a different number of requests depending on the
 // number of callaborators a user is allowed. This is implemented by providing
@@ -107,6 +109,7 @@ async function inviteToProject(req, res) {
   let { email, privileges } = body
   const sendingUser = SessionManager.getSessionUser(req.session)
   const sendingUserId = sendingUser._id
+  await CeMaintenanceManager.promises.assertOperationEnabled('invitations')
   req.logger.addFields({ email, sendingUserId })
 
   if (email === sendingUser.email) {
@@ -162,6 +165,8 @@ async function inviteToProject(req, res) {
       error: 'cannot_invite_non_user',
     })
   }
+
+  await CePolicyResolver.promises.assertCanAddCollaborator(projectId)
 
   const invite = await CollaboratorsInviteHandler.promises.inviteToProject(
     projectId,

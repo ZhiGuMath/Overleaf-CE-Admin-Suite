@@ -13,6 +13,8 @@ import TpdsUpdateSender from '../ThirdPartyDataStore/TpdsUpdateSender.mjs'
 import EditorRealTimeController from '../Editor/EditorRealTimeController.mjs'
 import ProjectAuditLogHandler from '../Project/ProjectAuditLogHandler.mjs'
 import AsyncLocalStorage from '../../infrastructure/AsyncLocalStorage.mjs'
+import CePolicyResolver from '../CePlans/CePolicyResolver.mjs'
+import CeMaintenanceManager from '../ServerAdmin/CeMaintenanceManager.mjs'
 
 export default {
   userIsTokenMember: callbackify(userIsTokenMember),
@@ -100,6 +102,8 @@ async function addUserIdToProject(
   { pendingEditor, pendingReviewer } = {}
 ) {
   AsyncLocalStorage.removeItem(`projectAccess:${projectId}`)
+  await CeMaintenanceManager.promises.assertOperationEnabled('invitations')
+  await CePolicyResolver.promises.assertCanAddCollaborator(projectId, userId)
   const project = await ProjectGetter.promises.getProject(projectId, {
     owner_ref: 1,
     name: 1,

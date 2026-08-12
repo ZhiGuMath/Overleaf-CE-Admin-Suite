@@ -602,6 +602,98 @@ describe('UserSessionsManager', function () {
     })
   })
 
+  describe('managed sessions', function () {
+    beforeEach(function (ctx) {
+      ctx.sessionKeys = ['sess:secret-one', 'sess:secret-two']
+      ctx.rclient.smembers.resolves(ctx.sessionKeys)
+      ctx.rclient.get.onFirstCall().resolves(
+        JSON.stringify({
+          passport: {
+            user: {
+              session_created: '2026-08-10T10:00:00.000Z',
+              ip_address: '192.0.2.1',
+              user_agent: 'Browser One',
+            },
+          },
+        })
+      )
+      ctx.rclient.get.onSecondCall().resolves(
+        JSON.stringify({
+          passport: {
+            user: {
+              session_created: '2026-08-10T11:00:00.000Z',
+              ip_address: '192.0.2.2',
+              user_agent: 'Browser Two',
+            },
+          },
+        })
+      )
+    })
+
+    it('lists sessions without exposing Redis session keys', async function (ctx) {
+      const sessions =
+        await ctx.UserSessionsManager.promises.getManagedSessions(ctx.user)
+
+      expect(sessions).to.have.length(2)
+      expect(sessions[0].sessionCreated).to.equal('2026-08-10T11:00:00.000Z')
+      expect(sessions[0].userAgent).to.equal('Browser Two')
+      for (const session of sessions) {
+        expect(session.managementId).to.match(/^[a-f0-9]{24}$/)
+        expect(session.managementId).not.to.include('secret')
+        expect(JSON.stringify(session)).not.to.include('sess:')
+      }
+    })
+
+    it('removes one session by management id', async function (ctx) {
+      const sessions =
+        await ctx.UserSessionsManager.promises.getManagedSessions(ctx.user)
+      ctx.rclient.get.resetHistory()
+
+      const removed =
+        await ctx.UserSessionsManager.promises.removeManagedSession(
+          ctx.user,
+          sessions[0].managementId
+        )
+
+      expect(removed).to.equal(true)
+      expect(ctx.rclient.del).to.have.been.calledWith('sess:secret-two')
+      expect(ctx.rclient.srem).to.have.been.calledWith(
+        'UserSessions:{abcd}',
+        'sess:secret-two'
+      )
+    })
+
+    it('does not remove a session for an unknown management id', async function (ctx) {
+      const removed =
+        await ctx.UserSessionsManager.promises.removeManagedSession(
+          ctx.user,
+          '000000000000000000000000'
+        )
+
+      expect(removed).to.equal(false)
+      expect(ctx.rclient.del).not.to.have.been.called
+    })
+
+    it('keeps one session and removes all others', async function (ctx) {
+      const sessions =
+        await ctx.UserSessionsManager.promises.getManagedSessions(ctx.user)
+      ctx.rclient.get.resetHistory()
+
+      const removedCount =
+        await ctx.UserSessionsManager.promises.removeManagedSessionsExcept(
+          ctx.user,
+          sessions[0].managementId
+        )
+
+      expect(removedCount).to.equal(1)
+      expect(ctx.rclient.del).to.have.been.calledWith('sess:secret-one')
+      expect(ctx.rclient.srem).to.have.been.calledWith(
+        'UserSessions:{abcd}',
+        ['sess:secret-one']
+      )
+    })
+  })
+
   describe('_checkSessions', function () {
     beforeEach(function (ctx) {
       ctx.sessionKeys = ['one', 'two']

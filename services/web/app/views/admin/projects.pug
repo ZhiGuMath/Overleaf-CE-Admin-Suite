@@ -1,0 +1,104 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.row
+				.col-sm-12
+					.card
+						.card-body
+							.page-header
+								h1 Manage Projects
+								p.text-muted #{ total } projects found
+
+							if bulkSelected
+								.alert.alert-success(role='status')
+									| Bulk operation updated #{ bulkUpdated } of #{ bulkSelected } selected projects.
+
+							form.row.row-spaced(method='get', action='/admin/projects')
+								.col-sm-5
+									label.form-label(for='admin-project-search') Project
+									input#admin-project-search.form-control(
+										name='search',
+										value=search,
+										placeholder='Project name or ID'
+									)
+								.col-sm-5
+									label.form-label(for='admin-project-owner') Owner email
+									input#admin-project-owner.form-control(
+										name='ownerEmail',
+										type='email',
+										value=ownerEmail,
+										placeholder='owner@example.com'
+									)
+								.col-sm-2.d-flex.align-items-end.gap-2
+									button.btn.btn-primary(type='submit') Search
+									a.btn.btn-secondary(href='/admin/projects') Clear
+									a.btn.btn-secondary(href='/admin/projects/export.csv') Export CSV
+
+							form(method='post', action='/admin/projects/bulk/preview')
+								input(name='_csrf', type='hidden', value=csrfToken)
+								.d-flex.flex-wrap.align-items-end.gap-2.row-spaced
+									div
+										label.form-label(for='admin-project-bulk-action') Bulk action
+										select#admin-project-bulk-action.form-select(name='action', required)
+											option(value='') Select an action
+											option(value='archive') Archive selected
+											option(value='unarchive') Restore selected
+											option(value='transfer') Transfer selected
+											option(value='delete') Delete selected
+									div
+										label.form-label(for='admin-project-bulk-owner') New owner email
+										input#admin-project-bulk-owner.form-control(
+											name='newOwnerEmail'
+											type='email'
+											placeholder='Required for transfer'
+										)
+									button.btn.btn-danger(type='submit') Preview bulk operation
+
+								.table-responsive
+									table.table.table-striped.align-middle
+									thead
+										tr
+											th(scope='col') Select
+											th Project
+											th Owner
+											th Compiler
+											th Last updated
+											th Actions
+									tbody
+										each project in projects
+											- const owner = owners.get(String(project.owner_ref))
+											tr
+												td
+													input.form-check-input(
+														type='checkbox'
+														name='projectIds'
+														value=String(project._id)
+														aria-label=`Select ${project.name}`
+													)
+												td
+													strong= project.name
+													br
+													code= project._id
+												td= owner ? owner.email : 'Unknown owner'
+												td= project.compiler || 'Default'
+												td= project.lastUpdated ? moment(project.lastUpdated).format('YYYY-MM-DD HH:mm') : 'Unknown'
+												td
+													a.btn.btn-primary.btn-sm(href=`/admin/projects/${project._id}`) Manage
+
+							if totalPages > 1
+								nav(aria-label='Project list pages')
+									ul.pagination
+										if page > 1
+											li.page-item
+												a.page-link(
+													href=`/admin/projects?page=${page - 1}&limit=${limit}&search=${encodeURIComponent(search)}&ownerEmail=${encodeURIComponent(ownerEmail)}`
+												) Previous
+										li.page-item.disabled
+											span.page-link Page #{ page } of #{ totalPages }
+										if page < totalPages
+											li.page-item
+												a.page-link(
+													href=`/admin/projects?page=${page + 1}&limit=${limit}&search=${encodeURIComponent(search)}&ownerEmail=${encodeURIComponent(ownerEmail)}`
+												) Next

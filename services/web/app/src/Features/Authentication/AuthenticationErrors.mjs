@@ -5,12 +5,21 @@ import Errors from '../Errors/Errors.js'
 
 export class InvalidEmailError extends Errors.BackwardCompatibleError {}
 export class InvalidPasswordError extends Errors.BackwardCompatibleError {}
+export class AccountLockedError extends Errors.BackwardCompatibleError {}
 export class ParallelLoginError extends Errors.BackwardCompatibleError {}
 export class PasswordMustBeDifferentError
   extends Errors.BackwardCompatibleError {}
 export class PasswordReusedError extends Errors.BackwardCompatibleError {}
 
 export function handleAuthenticateErrors(error, req) {
+  if (error instanceof AccountLockedError) {
+    Metrics.inc('login_failure_reason', 1, { status: 'account_locked' })
+    return {
+      status: 401,
+      type: 'error',
+      key: 'invalid-password-retry-or-reset',
+    }
+  }
   if (error.message === 'password is too long') {
     Metrics.inc('login_failure_reason', 1, {
       status: 'password_is_too_long',
@@ -52,6 +61,7 @@ export function handleAuthenticateErrors(error, req) {
 export default {
   InvalidEmailError,
   InvalidPasswordError,
+  AccountLockedError,
   ParallelLoginError,
   PasswordMustBeDifferentError,
   PasswordReusedError,

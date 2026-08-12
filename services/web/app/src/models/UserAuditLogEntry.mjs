@@ -17,6 +17,9 @@ export const UserAuditLogEntrySchema = new Schema(
   }
 )
 
+UserAuditLogEntrySchema.index({ timestamp: -1, _id: -1 })
+UserAuditLogEntrySchema.index({ initiatorId: 1, timestamp: -1 })
+
 export const UserAuditLogEntry = mongoose.model(
   'UserAuditLogEntry',
   UserAuditLogEntrySchema

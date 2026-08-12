@@ -36,12 +36,20 @@ describe('UserGetter', function () {
     }
     ctx.findOne = sinon.stub().resolves(ctx.fakeUser)
     ctx.findToArrayStub = sinon.stub().resolves([ctx.fakeUser])
-    ctx.find = sinon.stub().returns({ toArray: ctx.findToArrayStub })
+    ctx.limit = sinon.stub().returns({ toArray: ctx.findToArrayStub })
+    ctx.skip = sinon.stub().returns({ limit: ctx.limit })
+    ctx.sort = sinon.stub().returns({ skip: ctx.skip })
+    ctx.find = sinon.stub().returns({
+      sort: ctx.sort,
+      toArray: ctx.findToArrayStub,
+    })
+    ctx.countDocuments = sinon.stub().resolves(1)
     ctx.Mongo = {
       db: {
         users: {
           findOne: ctx.findOne,
           find: ctx.find,
+          countDocuments: ctx.countDocuments,
         },
       },
       ObjectId,
@@ -164,6 +172,59 @@ describe('UserGetter', function () {
       await expect(
         ctx.UserGetter.promises.getUsers(null, {})
       ).to.be.rejectedWith('no query provided')
+    })
+  })
+
+  describe('getAdminUsers', function () {
+    it('should return a bounded page of users', async function (ctx) {
+      const result = await ctx.UserGetter.promises.getAdminUsers({
+        page: 2,
+        limit: 500,
+      })
+
+      expect(ctx.find).to.have.been.calledWithMatch(
+        {},
+        {
+          projection: {
+            email: 1,
+            isAdmin: 1,
+            suspended: 1,
+          },
+        }
+      )
+      expect(ctx.sort).to.have.been.calledWith({ signUpDate: -1, _id: -1 })
+      expect(ctx.skip).to.have.been.calledWith(100)
+      expect(ctx.limit).to.have.been.calledWith(100)
+      expect(ctx.countDocuments).to.have.been.calledWith({})
+      expect(result).to.deep.equal({
+        users: [ctx.fakeUser],
+        total: 1,
+        page: 2,
+        limit: 100,
+      })
+    })
+
+    it('should escape search text and include a valid user id', async function (ctx) {
+      const userId = new ObjectId()
+      await ctx.UserGetter.promises.getAdminUsers({
+        search: `  ${userId}.*  `,
+      })
+
+      const query = ctx.find.firstCall.args[0]
+      expect(query.$or).to.have.length(3)
+      expect(query.$or[0].email).to.be.instanceOf(RegExp)
+      expect(query.$or[0].email.source).to.equal(`${userId}\\.\\*`)
+    })
+
+    it('should search directly by a valid user id', async function (ctx) {
+      const userId = new ObjectId()
+      await ctx.UserGetter.promises.getAdminUsers({
+        search: userId.toString(),
+      })
+
+      const query = ctx.find.firstCall.args[0]
+      expect(query.$or).to.have.length(4)
+      expect(query.$or[3]._id).to.deep.equal(userId)
     })
   })
 

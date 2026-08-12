@@ -192,6 +192,17 @@ describe('AuthorizationMiddleware', function () {
   })
 
   describe('ensureUserIsSiteAdmin', function () {
+    describe('during impersonation', function () {
+      beforeEach(function (ctx) {
+        ctx.req.session = {
+          adminImpersonation: { adminId: new ObjectId().toString() },
+        }
+      })
+      setupSiteAdmin(true)
+      invokeMiddleware('ensureUserIsSiteAdmin')
+      expectRedirectToRestricted()
+    })
+
     describe('with logged in user', function () {
       describe('when user has permission', function () {
         setupSiteAdmin(true)

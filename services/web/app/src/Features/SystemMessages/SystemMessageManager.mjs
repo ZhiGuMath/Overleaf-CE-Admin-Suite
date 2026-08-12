@@ -11,8 +11,12 @@ const PUB_SUB_CHANNEL_TRIGGER_REFRESH = 'refresh-system-messages'
 const SystemMessageManager = {
   _cachedMessages: [],
 
-  getMessages() {
-    return this._cachedMessages
+  getMessages(now = new Date()) {
+    return this._cachedMessages.filter(
+      message =>
+        (!message.startsAt || message.startsAt <= now) &&
+        (!message.expiresAt || message.expiresAt > now)
+    )
   },
 
   async getMessagesFromDB() {
@@ -25,8 +29,8 @@ const SystemMessageManager = {
     await this.refreshCache()
   },
 
-  async createMessage(content) {
-    const message = new SystemMessage({ content })
+  async createMessage(content, options = {}) {
+    const message = new SystemMessage({ content, ...options })
     await message.save()
     await SystemMessageManager.notifyOtherPods()
     await this.refreshCache()

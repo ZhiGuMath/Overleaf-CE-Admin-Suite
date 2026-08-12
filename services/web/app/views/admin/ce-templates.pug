@@ -1,0 +1,51 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1 Local Templates
+			h2 Register source project
+			form(method='post', action='/admin/templates')
+				input(type='hidden', name='_csrf', value=csrfToken)
+				.row
+					.col-md-4.form-group
+						label.form-label Name
+						input.form-control(name='name', required, maxlength='255')
+					.col-md-3.form-group
+						label.form-label Category
+						input.form-control(name='category', required, maxlength='100')
+					.col-md-5.form-group
+						label.form-label Source project ID
+						input.form-control(name='sourceProjectId', required)
+				.form-group
+					label.form-label Description
+					textarea.form-control(name='description', maxlength='2000')
+				button.btn.btn-primary(type='submit') Register template
+			hr
+			h2 Template catalog
+			if templates.length
+				each template in templates
+					form(method='post', action=`/admin/templates/${template._id}`)
+						input(type='hidden', name='_csrf', value=csrfToken)
+						.row
+							.col-md-3.form-group
+								label.form-label Name
+								input.form-control(name='name', value=template.name, required, maxlength='255')
+							.col-md-2.form-group
+								label.form-label Category
+								input.form-control(name='category', value=template.category, required, maxlength='100')
+							.col-md-4.form-group
+								label.form-label Source project ID
+								input.form-control(name='sourceProjectId', value=template.sourceProjectId, required)
+							.col-md-3.form-group
+								label.form-label Status
+								p.form-control-static= template.published ? 'Published' : 'Unpublished'
+						.form-group
+							label.form-label Description
+							textarea.form-control(name='description', maxlength='2000')= template.description
+						button.btn.btn-secondary(type='submit') Save
+						button.btn.btn-primary(type='submit', formaction=`/admin/templates/${template._id}/${template.published ? 'unpublish' : 'publish'}`)= template.published ? 'Unpublish' : 'Publish'
+					hr
+			else
+				p.text-muted No local templates.

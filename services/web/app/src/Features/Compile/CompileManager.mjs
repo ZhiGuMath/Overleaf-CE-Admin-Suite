@@ -9,6 +9,9 @@ import Metrics from '@overleaf/metrics'
 import { RateLimiter } from '../../infrastructure/RateLimiter.mjs'
 import { callbackify, callbackifyMultiResult } from '@overleaf/promise-utils'
 import Errors from '../Errors/Errors.js'
+import CePolicyResolver from '../CePlans/CePolicyResolver.mjs'
+import CeCompileJobManager from './CeCompileJobManager.mjs'
+import CeMaintenanceManager from '../ServerAdmin/CeMaintenanceManager.mjs'
 let CompileManager
 const rclient = RedisWrapper.client('clsi_recently_compiled')
 
@@ -27,7 +30,16 @@ function generateBuildId() {
   return `${Date.now().toString(16)}-${Crypto.randomBytes(8).toString('hex')}`
 }
 
+async function recordCompileJob(operation, ...args) {
+  try {
+    await CeCompileJobManager.promises[operation](...args)
+  } catch {
+    Metrics.inc('ce-compile-job-registry-error', 1, { operation })
+  }
+}
+
 async function compile(projectId, userId, options = {}) {
+  await CeMaintenanceManager.promises.assertOperationEnabled('compile')
   const recentlyCompiled = await CompileManager._checkIfRecentlyCompiled(
     projectId,
     userId
@@ -80,6 +92,9 @@ async function compile(projectId, userId, options = {}) {
     throw new Errors.NotFoundError(`project does not exist: ${projectId}`)
   }
   const limits = await _getProjectCompileLimits(project)
+  const ceLimits = await CePolicyResolver.promises.getCompileLimits(
+    project.owner_ref
+  )
   for (const key in limits) {
     const value = limits[key]
     options[key] = value
@@ -99,6 +114,52 @@ async function compile(projectId, userId, options = {}) {
 
   // only pass userId down to clsi if this is a per-user compile
   const compileAsUser = Settings.disablePerUserCompiles ? undefined : userId
+  const minute = Math.floor(Date.now() / 60000)
+  const rateKey = `ce:compile-rate:${project.owner_ref}:${minute}`
+  if (ceLimits.requestsPerMinute != null) {
+    const requests = await rclient.incr(rateKey)
+    if (requests === 1) await rclient.expire(rateKey, 120)
+    if (requests > ceLimits.requestsPerMinute) {
+      return { status: 'compile-rate-limit', outputFiles: [], limits }
+    }
+  }
+
+  const concurrencyKey = `ce:compile-concurrency:${project.owner_ref}`
+  const concurrent = await rclient.incr(concurrencyKey)
+  if (concurrent === 1) await rclient.expire(concurrencyKey, 3600)
+  if (concurrent > ceLimits.concurrency) {
+    await rclient.decr(concurrencyKey)
+    return { status: 'compile-concurrency-limit', outputFiles: [], limits }
+  }
+
+  let response
+  const startedAt = new Date()
+  await recordCompileJob('startJob', {
+    jobId: options.buildId,
+    projectId,
+    ownerId: project.owner_ref,
+    userId: compileAsUser,
+    startedAt,
+  })
+  try {
+    response = await ClsiManager.promises.sendRequest(
+      project,
+      projectId,
+      compileAsUser,
+      options
+    )
+    await recordCompileJob(
+      'finishJob',
+      options.buildId,
+      response.status || 'completed'
+    )
+  } catch (error) {
+    await recordCompileJob('finishJob', options.buildId, 'failed')
+    throw error
+  } finally {
+    await rclient.decr(concurrencyKey)
+  }
+
   const {
     status,
     outputFiles,
@@ -111,12 +172,7 @@ async function compile(projectId, userId, options = {}) {
     clsiCacheShard,
     baseHistoryVersion,
     instanceType,
-  } = await ClsiManager.promises.sendRequest(
-    project,
-    projectId,
-    compileAsUser,
-    options
-  )
+  } = response
 
   return {
     status,
@@ -182,6 +238,9 @@ async function _getUserCompileLimits(userId) {
         : Settings.apis.clsi.priorityCompileBackendClass,
     ownerAnalyticsId: owner.analyticsId,
   }
+
+  const ceLimits = await CePolicyResolver.promises.getCompileLimits(userId)
+  if (ceLimits.timeout != null) limits.timeout = ceLimits.timeout
 
   return limits
 }

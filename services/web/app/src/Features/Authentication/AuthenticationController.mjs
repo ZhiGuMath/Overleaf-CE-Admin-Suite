@@ -7,6 +7,7 @@ import Metrics from '@overleaf/metrics'
 import logger from '@overleaf/logger'
 import querystring from 'node:querystring'
 import Settings from '@overleaf/settings'
+import CeMaintenanceManager from '../ServerAdmin/CeMaintenanceManager.mjs'
 import basicAuth from 'basic-auth'
 import tsscmp from 'tsscmp'
 import UserHandler from '../User/UserHandler.mjs'
@@ -26,6 +27,7 @@ import { expressify, promisify } from '@overleaf/promise-utils'
 import { handleAuthenticateErrors } from './AuthenticationErrors.mjs'
 import EmailHelper from '../Helpers/EmailHelper.mjs'
 import SplitTestHandler from '../SplitTests/SplitTestHandler.mjs'
+import { sanitizeControlCharacters } from '../../infrastructure/Sanitize.mjs'
 
 const { hasAdminAccess } = AdminAuthorizationHelper
 
@@ -104,6 +106,7 @@ const AuthenticationController = {
       referal_id: user.referal_id,
       session_created: new Date().toISOString(),
       ip_address: user._login_req_ip,
+      user_agent: user._login_req_user_agent,
       must_reconfirm: user.must_reconfirm,
       v1_id: user.overleaf != null ? user.overleaf.id : undefined,
       analyticsId: user.analyticsId || user._id,
@@ -184,6 +187,10 @@ const AuthenticationController = {
         message: { type: 'error', text: 'Admin only panel' },
       })
     }
+
+    await CeMaintenanceManager.promises.assertOperationEnabled('login', {
+      isAdmin: hasAdminAccess(user),
+    })
 
     const auditInfo = AuthenticationController.getAuditInfo(req)
 
@@ -703,7 +710,10 @@ function _loginAsyncHandlers(req, user, anonymousAnalyticsId, isNewUser) {
 
   req.session.justLoggedIn = true
   // capture the request ip for use when creating the session
-  return (user._login_req_ip = req.ip)
+  user._login_req_ip = req.ip
+  user._login_req_user_agent = sanitizeControlCharacters(
+    req.get('User-Agent') || ''
+  ).slice(0, 512)
 }
 
 AuthenticationController.promises = {

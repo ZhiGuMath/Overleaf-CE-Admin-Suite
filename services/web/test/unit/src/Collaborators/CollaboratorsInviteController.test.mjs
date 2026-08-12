@@ -67,6 +67,18 @@ describe('CollaboratorsInviteController', function () {
       },
     }
 
+    ctx.CePolicyResolver = {
+      promises: {
+        assertCanAddCollaborator: sinon.stub().resolves(),
+      },
+    }
+
+    ctx.CeMaintenanceManager = {
+      promises: {
+        assertOperationEnabled: sinon.stub().resolves(),
+      },
+    }
+
     ctx.UserGetter = {
       promises: {
         getUserByAnyEmail: sinon.stub(),
@@ -270,6 +282,16 @@ describe('CollaboratorsInviteController', function () {
       })
     )
 
+    vi.doMock(
+      '../../../../app/src/Features/CePlans/CePolicyResolver.mjs',
+      () => ({ default: ctx.CePolicyResolver })
+    )
+
+    vi.doMock(
+      '../../../../app/src/Features/ServerAdmin/CeMaintenanceManager.mjs',
+      () => ({ default: ctx.CeMaintenanceManager })
+    )
+
     ctx.CollaboratorsInviteController = (await import(MODULE_PATH)).default
 
     ctx.res = new MockResponse(vi)
@@ -407,6 +429,12 @@ describe('CollaboratorsInviteController', function () {
             ctx.privileges
           )
           .should.equal(true)
+      })
+
+      it('should enforce the CE collaborator quota', function (ctx) {
+        ctx.CePolicyResolver.promises.assertCanAddCollaborator.should.have.been.calledWith(
+          ctx.projectId
+        )
       })
 
       it('should have called emitToRoom', function (ctx) {

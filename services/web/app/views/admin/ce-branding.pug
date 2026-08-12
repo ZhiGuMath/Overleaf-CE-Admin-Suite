@@ -1,0 +1,44 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1 Branding and Help
+			form(method='post', action='/admin/branding')
+				input(type='hidden', name='_csrf', value=csrfToken)
+				.row
+					.col-md-6.form-group
+						label.form-label Site name
+						input.form-control(name='siteName', value=branding.siteName, maxlength='120')
+					.col-md-6.form-group
+						label.form-label Logo URL
+						input.form-control(name='logoUrl', value=branding.logoUrl, maxlength='2000')
+				.row
+					.col-md-6.form-group
+						label.form-label Favicon URL
+						input.form-control(name='faviconUrl', value=branding.faviconUrl, maxlength='2000')
+					.col-md-6.form-group
+						label.form-label Footer text
+						input.form-control(name='footerText', value=branding.footerText, maxlength='500')
+				.row
+					.col-md-4.form-group
+						label.form-label Help URL
+						input.form-control(name='helpUrl', value=branding.helpUrl, maxlength='2000')
+					.col-md-4.form-group
+						label.form-label Terms URL
+						input.form-control(name='termsUrl', value=branding.termsUrl, maxlength='2000')
+					.col-md-4.form-group
+						label.form-label Privacy URL
+						input.form-control(name='privacyUrl', value=branding.privacyUrl, maxlength='2000')
+				.row
+					.col-md-6.form-group
+						label.form-label Default language
+						input.form-control(name='defaultLanguage', value=branding.defaultLanguage, maxlength='20')
+					.col-md-6.form-group
+						label.form-label Time zone
+						input.form-control(name='timeZone', value=branding.timeZone, maxlength='100')
+				.form-group
+					label.form-label Help center Markdown
+					textarea.form-control(name='helpMarkdown', rows='14', maxlength='50000')= branding.helpMarkdown
+				button.btn.btn-primary(type='submit') Save branding

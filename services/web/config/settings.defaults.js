@@ -403,6 +403,8 @@ module.exports = {
     sessionSecretUpcoming: process.env.SESSION_SECRET_UPCOMING,
     sessionSecretFallback: process.env.SESSION_SECRET_FALLBACK,
     bcryptRounds: parseInt(process.env.BCRYPT_ROUNDS, 10) || 12,
+    failedLoginLockThreshold:
+      parseInt(process.env.FAILED_LOGIN_LOCK_THRESHOLD, 10) || 5,
   }, // number of rounds used to hash user passwords (raised to power 2)
 
   adminUrl: process.env.ADMIN_URL,

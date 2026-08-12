@@ -4,29 +4,29 @@ include ../_mixins/material_symbol
 nav.navbar.navbar-default.navbar-main.navbar-expand-lg(
 	class={
 		'website-redesign-navbar': isWebsiteRedesign,
-	}
+	},
 	aria-label=translate('primary')
 )
 	.container-fluid.navbar-container
 		.navbar-header
-			a.navbar-brand(href='/' aria-label=settings.appName)
-				if settings.nav.custom_logo
-					.navbar-logo(style=`background-image:url("${settings.nav.custom_logo}")`)
+			a.navbar-brand(href='/', aria-label=ceBranding.siteName)
+				if ceBranding.logoUrl || settings.nav.custom_logo
+					.navbar-logo(style=`background-image:url("${ceBranding.logoUrl || settings.nav.custom_logo}")`)
 				if nav.title
-					.navbar-title #{nav.title}
-				if !nav.title && !settings.nav.custom_logo
-					.navbar-logo
+					.navbar-title #{ nav.title }
+				if !nav.title && !ceBranding.logoUrl && !settings.nav.custom_logo
+					.navbar-title= ceBranding.siteName
 
 			- var enableUpgradeButton = projectDashboardReact && usersBestSubscription && (usersBestSubscription.type === 'free' || usersBestSubscription.type === 'standalone-ai-add-on')
 			if enableUpgradeButton
 				a.btn.btn-primary.me-2.d-md-none(
-					href='/user/subscription/plans'
-					event-tracking='upgrade-button-click'
-					event-tracking-mb='true'
-					event-tracking-label='upgrade'
-					event-tracking-trigger='click'
-					event-segmentation={source: 'dashboard-top', projectDashboardReact: 'enabled', isDashboardSidebarHidden: 'true', isScreenWidthLessThan768px: 'true'}
-				) #{translate("upgrade")}
+					href='/user/subscription/plans',
+					event-tracking='upgrade-button-click',
+					event-tracking-mb='true',
+					event-tracking-label='upgrade',
+					event-tracking-trigger='click',
+					event-segmentation={ source: 'dashboard-top', projectDashboardReact: 'enabled', isDashboardSidebarHidden: 'true', isScreenWidthLessThan768px: 'true' }
+				) #{ translate("upgrade") }
 
 		- var canDisplayAdminMenu = hasAdminAccess()
 		- var canDisplayAdminRedirect = canRedirectToAdminDomain()
@@ -37,11 +37,11 @@ nav.navbar.navbar-default.navbar-main.navbar-expand-lg(
 
 		if typeof suppressNavbarRight === 'undefined'
 			button#navbar-toggle-btn.navbar-toggler.collapsed(
-				type='button'
-				data-bs-toggle='collapse'
-				data-bs-target='#navbar-main-collapse'
-				aria-controls='navbar-main-collapse'
-				aria-expanded='false'
+				type='button',
+				data-bs-toggle='collapse',
+				data-bs-target='#navbar-main-collapse',
+				aria-controls='navbar-main-collapse',
+				aria-expanded='false',
 				aria-label='Toggle ' + translate('navigation')
 			)
 				+material-symbol('menu')
@@ -51,20 +51,24 @@ nav.navbar.navbar-default.navbar-main.navbar-expand-lg(
 					if canDisplayAdminMenu || canDisplayAdminRedirect || canDisplayProjectUrlLookup || canDisplaySplitTestMenu
 						+nav-item.dropdown.subdued
 							button.dropdown-toggle(
-								aria-haspopup='true'
-								aria-expanded='false'
-								data-bs-toggle='dropdown'
-								role='menuitem'
-								event-tracking='menu-expand'
-								event-tracking-mb='true'
-								event-tracking-trigger='click'
-								event-segmentation={item: 'admin', location: 'top-menu'}
+								aria-haspopup='true',
+								aria-expanded='false',
+								data-bs-toggle='dropdown',
+								role='menuitem',
+								event-tracking='menu-expand',
+								event-tracking-mb='true',
+								event-tracking-trigger='click',
+								event-segmentation={ item: 'admin', location: 'top-menu' }
 							)
 								| Admin
 							+dropdown-menu.dropdown-menu-end
 								if canDisplayAdminMenu
 									+dropdown-menu-link-item(href='/admin') Manage Site
-									+dropdown-menu-link-item(href='/admin/user') Manage Users
+									if !hasFeature('saas')
+										+dropdown-menu-link-item(href='/admin/users') Manage Users
+										+dropdown-menu-link-item(href='/admin/register') Create User
+										+dropdown-menu-link-item(href='/admin/projects') Manage Projects
+										+dropdown-menu-link-item(href='/admin/audit-log') Audit Log
 								if canDisplayProjectUrlLookup
 									+dropdown-menu-link-item(href='/admin/project') Project URL Lookup
 								if canDisplayAdminRedirect
@@ -93,61 +97,61 @@ nav.navbar.navbar-default.navbar-main.navbar-expand-lg(
 							if item.dropdown
 								+nav-item.dropdown(class=item.class)
 									button.dropdown-toggle(
-										aria-haspopup='true'
-										aria-expanded='false'
-										data-bs-toggle='dropdown'
-										role='menuitem'
-										event-tracking='menu-expand'
-										event-tracking-mb='true'
-										event-tracking-trigger='click'
-										event-segmentation={item: item.trackingKey, location: 'top-menu'}
+										aria-haspopup='true',
+										aria-expanded='false',
+										data-bs-toggle='dropdown',
+										role='menuitem',
+										event-tracking='menu-expand',
+										event-tracking-mb='true',
+										event-tracking-trigger='click',
+										event-segmentation={ item: item.trackingKey, location: 'top-menu' }
 									)
-										| !{translate(item.text)}
+										| !{ translate(item.text) }
 									+dropdown-menu.dropdown-menu-end
 										each child in item.dropdown
 											if child.divider
 												+dropdown-menu-divider
 											else if child.isContactUs
 												+dropdown-menu-link-item(
-													data-ol-open-contact-form-modal='contact-us'
-													data-bs-target='#contactUsModal'
-													href
-													data-bs-toggle='modal'
-													event-tracking='menu-click'
-													event-tracking-mb='true'
-													event-tracking-trigger='click'
-													event-segmentation={item: 'contact', location: 'top-menu'}
+													data-ol-open-contact-form-modal='contact-us',
+													data-bs-target='#contactUsModal',
+													href,
+													data-bs-toggle='modal',
+													event-tracking='menu-click',
+													event-tracking-mb='true',
+													event-tracking-trigger='click',
+													event-segmentation={ item: 'contact', location: 'top-menu' }
 												)
 													span
-														| #{translate("contact_us")}
+														| #{ translate("contact_us") }
 											else
 												if child.url
 													+dropdown-menu-link-item(
-														href=child.url
-														class=child.class
-														target=child.openInNewWindow ? '_blank' : false
-														rel=child.openInNewWindow ? 'noopener noreferrer' : false
-														event-tracking='menu-click'
-														event-tracking-mb='true'
-														event-tracking-trigger='click'
-														event-segmentation={item: child.trackingKey, location: 'top-menu'}
-													) !{translate(child.text)}
+														href=child.url,
+														class=child.class,
+														target=child.openInNewWindow ? '_blank' : false,
+														rel=child.openInNewWindow ? 'noopener noreferrer' : false,
+														event-tracking='menu-click',
+														event-tracking-mb='true',
+														event-tracking-trigger='click',
+														event-segmentation={ item: child.trackingKey, location: 'top-menu' }
+													) !{ translate(child.text) }
 												else
 													+dropdown-menu-item
-														| !{translate(child.text)}
+														| !{ translate(child.text) }
 							else
 								+nav-item(class=item.class)
 									if item.url
 										+nav-link(
-											href=item.url
-											class=item.class
-											event-tracking='menu-click'
-											event-tracking-mb='true'
-											event-tracking-trigger='click'
-											event-segmentation={item: item.trackingKey, location: 'top-menu'}
-										) !{translate(item.text)}
+											href=item.url,
+											class=item.class,
+											event-tracking='menu-click',
+											event-tracking-mb='true',
+											event-tracking-trigger='click',
+											event-segmentation={ item: item.trackingKey, location: 'top-menu' }
+										) !{ translate(item.text) }
 									else
-										| !{translate(item.text)}
+										| !{ translate(item.text) }
 
 					// logged out
 					if !getSessionUser()
@@ -155,48 +159,48 @@ nav.navbar.navbar-default.navbar-main.navbar-expand-lg(
 						if hasFeature('registration-page')
 							+nav-item.primary
 								+nav-link(
-									href='/register'
-									event-tracking='menu-click'
-									event-tracking-action='clicked'
-									event-tracking-trigger='click'
-									event-tracking-mb='true'
-									event-segmentation={page: currentUrl, item: 'register', location: 'top-menu'}
-								) #{translate('sign_up')}
+									href='/register',
+									event-tracking='menu-click',
+									event-tracking-action='clicked',
+									event-tracking-trigger='click',
+									event-tracking-mb='true',
+									event-segmentation={ page: currentUrl, item: 'register', location: 'top-menu' }
+								) #{ translate('sign_up') }
 
 						// login link
 						+nav-item
 							+nav-link(
-								href='/login'
-								event-tracking='menu-click'
-								event-tracking-action='clicked'
-								event-tracking-trigger='click'
-								event-tracking-mb='true'
-								event-segmentation={page: currentUrl, item: 'login', location: 'top-menu'}
-							) #{translate('log_in')}
+								href='/login',
+								event-tracking='menu-click',
+								event-tracking-action='clicked',
+								event-tracking-trigger='click',
+								event-tracking-mb='true',
+								event-segmentation={ page: currentUrl, item: 'login', location: 'top-menu' }
+							) #{ translate('log_in') }
 
 					// projects link and account menu
 					if getSessionUser()
 						+nav-item
-							+nav-link(href='/project') #{translate('Projects')}
+							+nav-link(href='/project') #{ translate('Projects') }
 						+nav-item.dropdown
 							button.dropdown-toggle(
-								aria-haspopup='true'
-								aria-expanded='false'
-								data-bs-toggle='dropdown'
-								role='menuitem'
-								event-tracking='menu-expand'
-								event-tracking-mb='true'
-								event-tracking-trigger='click'
-								event-segmentation={item: 'account', location: 'top-menu'}
+								aria-haspopup='true',
+								aria-expanded='false',
+								data-bs-toggle='dropdown',
+								role='menuitem',
+								event-tracking='menu-expand',
+								event-tracking-mb='true',
+								event-tracking-trigger='click',
+								event-segmentation={ item: 'account', location: 'top-menu' }
 							)
-								| #{translate('Account')}
+								| #{ translate('Account') }
 							+dropdown-menu.dropdown-menu-end
 								+dropdown-menu-item
-									.disabled.dropdown-item #{getSessionUser().email}
+									.disabled.dropdown-item #{ getSessionUser().email }
 								+dropdown-menu-divider
-								+dropdown-menu-link-item(href='/user/settings') #{translate('account_settings')}
+								+dropdown-menu-link-item(href='/user/settings') #{ translate('account_settings') }
 								if nav.showSubscriptionLink
-									+dropdown-menu-link-item(href='/user/subscription') #{translate('subscription')}
+									+dropdown-menu-link-item(href='/user/subscription') #{ translate('subscription') }
 								+dropdown-menu-divider
 								+dropdown-menu-item
 									//-
@@ -204,10 +208,10 @@ nav.navbar.navbar-default.navbar-main.navbar-expand-lg(
 										this is that if the button is inside the form, screen readers will not count it in the total
 										number of menu items.
 									button.btn-link.text-left.dropdown-menu-button.dropdown-item(
-										role='menuitem'
-										tabindex='-1'
+										role='menuitem',
+										tabindex='-1',
 										form='logOutForm'
 									)
-										| #{translate('log_out')}
-									form(method='POST' action='/logout' id='logOutForm')
-										input(name='_csrf' type='hidden' value=csrfToken)
+										| #{ translate('log_out') }
+									form#logOutForm(method='POST', action='/logout')
+										input(name='_csrf', type='hidden', value=csrfToken)

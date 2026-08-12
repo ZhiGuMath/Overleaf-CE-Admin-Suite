@@ -1,0 +1,23 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1 Local Templates
+			if templates.length
+				.row
+					each template in templates
+						.col-md-6
+							h2= template.name
+							p
+								strong= template.category
+							p= template.description
+							form(method='post', action=`/project/new/local-template/${template._id}`)
+								input(type='hidden', name='_csrf', value=csrfToken)
+								.form-group
+									label.form-label Project name
+									input.form-control(name='projectName', value=template.name, required, maxlength='255')
+								button.btn.btn-primary(type='submit') Create project
+			else
+				p.text-muted No published local templates.

@@ -67,6 +67,12 @@ describe('ProjectUploadController', function () {
       default: { path: {} },
     }))
 
+    vi.doMock('../../../../app/src/Features/CePlans/CePolicyResolver', () => ({
+      default: {
+        promises: { assertCanUpload: sinon.stub().resolves() },
+      },
+    }))
+
     vi.doMock(
       '../../../../app/src/Features/Uploads/ProjectUploadManager',
       () => ({

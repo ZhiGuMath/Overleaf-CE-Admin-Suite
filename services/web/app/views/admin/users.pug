@@ -1,0 +1,140 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.row
+				.col-sm-12
+					.card
+						.card-body
+							.page-header
+								h1 Manage Users
+								p.text-muted #{ total } users found
+
+							if bulkSelected
+								.alert.alert-success(role='status')
+									| Bulk operation updated #{ bulkUpdated } of #{ bulkSelected } selected users.
+
+							form.row.row-spaced(method='get', action='/admin/users')
+								.col-sm-8
+									label.form-label(for='admin-user-search') Search users
+									input#admin-user-search.form-control(
+										name='search',
+										type='search',
+										value=search,
+										placeholder='Email, name, or user ID'
+									)
+								.col-sm-4.d-flex.align-items-end.gap-2
+									button.btn.btn-primary(type='submit') Search
+									a.btn.btn-secondary(href='/admin/users') Clear
+									a.btn.btn-secondary(href='/admin/register') Create User
+									a.btn.btn-secondary(href='/admin/users/export.csv') Export CSV
+
+							form.row.row-spaced(
+								method='post'
+								action=`/admin/users/import/preview?_csrf=${encodeURIComponent(csrfToken)}`
+								enctype='multipart/form-data'
+							)
+								.col-sm-8
+									label.form-label(for='admin-user-csv') Import users from CSV
+									input#admin-user-csv.form-control(
+										name='csvFile'
+										type='file'
+										accept='.csv,text/csv'
+										required
+									)
+								.col-sm-4.d-flex.align-items-end
+									button.btn.btn-secondary(type='submit') Preview CSV import
+
+							form(method='post', action='/admin/users/bulk/preview')
+								input(name='_csrf', type='hidden', value=csrfToken)
+								.d-flex.flex-wrap.align-items-end.gap-2.row-spaced
+									div
+										label.form-label(for='admin-user-bulk-action') Bulk action
+										select#admin-user-bulk-action.form-select(name='action', required)
+											option(value='') Select an action
+											option(value='suspend') Suspend selected
+											option(value='unsuspend') Restore selected
+											option(value='clear-sessions') Revoke selected users' sessions
+											option(value='delete') Delete selected users
+									button.btn.btn-danger(type='submit') Preview bulk operation
+
+								.table-responsive
+									table.table.table-striped.align-middle
+									thead
+										tr
+											th(scope='col') Select
+											th User
+											th Status
+											th Last login
+											th Login IP
+											th Actions
+									tbody
+										each user in users
+											tr
+												td
+													if String(user._id) !== String(getSessionUser()._id)
+														input.form-check-input(
+															type='checkbox'
+															name='userIds'
+															value=String(user._id)
+															aria-label=`Select ${user.email}`
+														)
+												td
+													strong= [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email
+													br
+													a(href=`mailto:${user.email}`)= user.email
+													br
+													code= user._id
+												td
+													if user.isAdmin
+														span.badge.bg-primary Admin
+													if user.suspended
+														span.badge.bg-danger Suspended
+													else
+														span.badge.bg-success Active
+												td= user.lastLoggedIn ? moment(user.lastLoggedIn).format('YYYY-MM-DD HH:mm') : 'Never'
+												td= user.lastLoginIp || 'Unknown'
+												td
+													.d-flex.flex-wrap.gap-2
+														a.btn.btn-primary.btn-sm(href=`/admin/users/${user._id}`) Manage
+														button.btn.btn-secondary.btn-sm(
+															type='submit'
+															form=`admin-clear-sessions-${user._id}`
+														) Clear sessions
+														if !user.suspended && String(user._id) !== String(getSessionUser()._id)
+															button.btn.btn-danger.btn-sm(
+																type='submit'
+																form=`admin-suspend-${user._id}`
+															) Suspend
+
+							each user in users
+								form(
+									id=`admin-clear-sessions-${user._id}`
+									method='post'
+									action=`/admin/users/${user._id}/clear-sessions`
+								)
+									input(name='_csrf', type='hidden', value=csrfToken)
+								if !user.suspended && String(user._id) !== String(getSessionUser()._id)
+									form(
+										id=`admin-suspend-${user._id}`
+										method='post'
+										action=`/admin/users/${user._id}/suspend`
+									)
+										input(name='_csrf', type='hidden', value=csrfToken)
+
+							if totalPages > 1
+								nav(aria-label='User list pages')
+									ul.pagination
+										if page > 1
+											li.page-item
+												a.page-link(
+													href=`/admin/users?page=${page - 1}&limit=${limit}&search=${encodeURIComponent(search)}`
+												) Previous
+										li.page-item.disabled
+											span.page-link Page #{ page } of #{ totalPages }
+										if page < totalPages
+											li.page-item
+												a.page-link(
+													href=`/admin/users?page=${page + 1}&limit=${limit}&search=${encodeURIComponent(search)}`
+												) Next

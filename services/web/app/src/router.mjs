@@ -1,4 +1,24 @@
 import AdminController from './Features/ServerAdmin/AdminController.mjs'
+import AdminAuditLogController from './Features/ServerAdmin/AdminAuditLogController.mjs'
+import AdminBulkJobController from './Features/ServerAdmin/AdminBulkJobController.mjs'
+import AdminBulkJobManager from './Features/ServerAdmin/AdminBulkJobManager.mjs'
+import AdminDataController from './Features/ServerAdmin/AdminDataController.mjs'
+import AdminImpersonationController from './Features/ServerAdmin/AdminImpersonationController.mjs'
+import AdminProjectController from './Features/ServerAdmin/AdminProjectController.mjs'
+import AdminUserController from './Features/ServerAdmin/AdminUserController.mjs'
+import CeOrganizationAuthorization from './Features/CeOrganizations/CeOrganizationAuthorization.mjs'
+import CeOrganizationController from './Features/CeOrganizations/CeOrganizationController.mjs'
+import CePlanController from './Features/CePlans/CePlanController.mjs'
+import CeCompileAdminController from './Features/Compile/CeCompileAdminController.mjs'
+import CeStorageAdminController from './Features/ServerAdmin/CeStorageAdminController.mjs'
+import CeBackupAdminController from './Features/ServerAdmin/CeBackupAdminController.mjs'
+import CeSystemAdminController from './Features/ServerAdmin/CeSystemAdminController.mjs'
+import CeAdminApiAuthentication from './Features/ServerAdmin/CeAdminApiAuthentication.mjs'
+import CeAdminApiController from './Features/ServerAdmin/CeAdminApiController.mjs'
+import CeBrandingController from './Features/ServerAdmin/CeBrandingController.mjs'
+import CeAnalyticsController from './Features/ServerAdmin/CeAnalyticsController.mjs'
+import CeSourceController from './Features/ServerAdmin/CeSourceController.mjs'
+import CeTemplatesController from './Features/Templates/CeTemplatesController.mjs'
 import ErrorController from './Features/Errors/ErrorController.mjs'
 import Features from './infrastructure/Features.mjs'
 import ProjectController from './Features/Project/ProjectController.mjs'
@@ -70,6 +90,14 @@ const { renderUnsupportedBrowserPage, unsupportedBrowserMiddleware } =
   UnsupportedBrowserMiddleware
 
 const rateLimiters = {
+  ceAdminApiIp: new RateLimiter('ce-admin-api-ip', {
+    points: 20,
+    duration: 60,
+  }),
+  ceAdminApiToken: new RateLimiter('ce-admin-api-token', {
+    points: 60,
+    duration: 60,
+  }),
   addEmail: new RateLimiter('add-email', {
     points: 10,
     duration: 60,
@@ -1088,6 +1116,416 @@ async function initialize(webRouter, privateApiRouter, publicApiRouter) {
   )
 
   if (!Features.hasFeature('saas')) {
+    AdminBulkJobManager.startWorker()
+    webRouter.get(
+      '/manage/organizations',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeOrganizationController.index
+    )
+    webRouter.get(
+      '/admin/plans',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CePlanController.index
+    )
+    webRouter.get(
+      '/admin/compile',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeCompileAdminController.index
+    )
+    webRouter.post(
+      '/admin/compile/jobs/:jobId/stop',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeCompileAdminController.stopJob
+    )
+    webRouter.post(
+      '/admin/compile/cleanup',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeCompileAdminController.cleanup
+    )
+    webRouter.get(
+      '/admin/storage',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeStorageAdminController.index
+    )
+    webRouter.post(
+      '/admin/storage/restore-project',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeStorageAdminController.restoreProject
+    )
+    webRouter.post(
+      '/admin/storage/restore-user',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeStorageAdminController.restoreUser
+    )
+    webRouter.get(
+      '/admin/backups',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeBackupAdminController.index
+    )
+    webRouter.post(
+      '/admin/backups/jobs',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeBackupAdminController.requestJob
+    )
+    webRouter.post(
+      '/admin/backups/schedule',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeBackupAdminController.updateSchedule
+    )
+    webRouter.get(
+      '/admin/system',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeSystemAdminController.index
+    )
+    webRouter.post(
+      '/admin/system/settings',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeSystemAdminController.updateSettings
+    )
+    webRouter.post(
+      '/admin/system/jobs',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeSystemAdminController.requestJob
+    )
+    webRouter.get(
+      '/admin/branding',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeBrandingController.adminIndex
+    )
+    webRouter.post(
+      '/admin/branding',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeBrandingController.update
+    )
+    webRouter.get('/help', CeBrandingController.help)
+    AuthenticationController.addEndpointToLoginWhitelist('/help')
+    webRouter.get('/source/overleaf-custom-source', CeSourceController.download)
+    AuthenticationController.addEndpointToLoginWhitelist(
+      '/source/overleaf-custom-source'
+    )
+    webRouter.get(
+      '/admin/analytics',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeAnalyticsController.index
+    )
+    webRouter.post(
+      '/admin/analytics/settings',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeAnalyticsController.updateControls
+    )
+    webRouter.get(
+      '/admin/analytics/export.json',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeAnalyticsController.exportJson
+    )
+    webRouter.get(
+      '/admin/analytics/export.csv',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeAnalyticsController.exportCsv
+    )
+    webRouter.get(
+      '/admin/api-tokens',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeAdminApiController.index
+    )
+    webRouter.post(
+      '/admin/api-tokens',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeAdminApiController.createToken
+    )
+    webRouter.post(
+      '/admin/api-tokens/:tokenId/revoke',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeAdminApiController.revokeToken
+    )
+    publicApiRouter.get(
+      '/api/ce/v1/stats',
+      RateLimiterMiddleware.rateLimit(rateLimiters.ceAdminApiIp, {
+        ipOnly: true,
+      }),
+      CeAdminApiAuthentication.authenticate,
+      RateLimiterMiddleware.rateLimit(rateLimiters.ceAdminApiToken, {
+        getUserId: req => req.adminApiToken.tokenId,
+      }),
+      CeAdminApiAuthentication.requireScope('stats:read'),
+      CeAdminApiController.getStats
+    )
+    webRouter.get(
+      '/admin/templates',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeTemplatesController.adminIndex
+    )
+    webRouter.post(
+      '/admin/templates',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeTemplatesController.createTemplate
+    )
+    webRouter.post(
+      '/admin/templates/:templateId',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeTemplatesController.updateTemplate
+    )
+    webRouter.post(
+      '/admin/templates/:templateId/:action(publish|unpublish)',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeTemplatesController.setPublished
+    )
+    webRouter.get(
+      '/templates/local',
+      AuthenticationController.requireLogin(),
+      CeTemplatesController.index
+    )
+    webRouter.post(
+      '/project/new/local-template/:templateId',
+      AuthenticationController.requireLogin(),
+      CeTemplatesController.instantiateTemplate
+    )
+    webRouter.post(
+      '/admin/plans',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CePlanController.createPlan
+    )
+    webRouter.post(
+      '/admin/plans/:planId',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CePlanController.updatePlan
+    )
+    webRouter.post(
+      '/admin/plan-assignments',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CePlanController.assignPlan
+    )
+    webRouter.post(
+      '/admin/quota-overrides',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CePlanController.setOverride
+    )
+    webRouter.post(
+      '/admin/quota-overrides/:overrideId/delete',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CePlanController.deleteOverride
+    )
+    webRouter.post(
+      '/manage/institutions',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeOrganizationController.createInstitution
+    )
+    webRouter.post(
+      '/manage/organizations',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      CeOrganizationController.createOrganization
+    )
+    webRouter.get(
+      '/manage/organizations/:organizationId',
+      CeOrganizationAuthorization.ensureCanManageOrganization,
+      CeOrganizationController.showOrganization
+    )
+    webRouter.post(
+      '/manage/organizations/:organizationId',
+      CeOrganizationAuthorization.ensureCanManageOrganization,
+      CeOrganizationController.updateOrganization
+    )
+    webRouter.post(
+      '/manage/organizations/:organizationId/groups',
+      CeOrganizationAuthorization.ensureCanManageOrganization,
+      CeOrganizationController.createGroup
+    )
+    webRouter.post(
+      '/manage/organizations/:organizationId/administrators',
+      CeOrganizationAuthorization.ensureCanManageOrganization,
+      CeOrganizationController.addOrganizationAdmin
+    )
+    webRouter.post(
+      '/manage/organizations/:organizationId/administrators/:membershipId/delete',
+      CeOrganizationAuthorization.ensureCanManageOrganization,
+      CeOrganizationController.removeOrganizationAdmin
+    )
+    webRouter.get(
+      '/manage/groups/:groupId',
+      CeOrganizationAuthorization.ensureCanManageGroup,
+      CeOrganizationController.showGroup
+    )
+    webRouter.post(
+      '/manage/groups/:groupId',
+      CeOrganizationAuthorization.ensureCanManageGroup,
+      CeOrganizationController.updateGroup
+    )
+    webRouter.post(
+      '/manage/groups/:groupId/members',
+      CeOrganizationAuthorization.ensureCanManageGroup,
+      CeOrganizationController.addMember
+    )
+    webRouter.post(
+      '/manage/groups/:groupId/members/import',
+      CeOrganizationAuthorization.ensureCanManageGroup,
+      CeOrganizationController.csvUpload,
+      CeOrganizationController.importMembers
+    )
+    webRouter.post(
+      '/manage/groups/:groupId/members/:membershipId/delete',
+      CeOrganizationAuthorization.ensureCanManageGroup,
+      CeOrganizationController.removeMember
+    )
+    webRouter.post(
+      '/manage/groups/:groupId/projects',
+      CeOrganizationAuthorization.ensureCanManageGroup,
+      CeOrganizationController.addProject
+    )
+    webRouter.post(
+      '/manage/groups/:groupId/projects/:groupProjectId/delete',
+      CeOrganizationAuthorization.ensureCanManageGroup,
+      CeOrganizationController.removeProject
+    )
+    webRouter.get(
+      '/admin/users',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.index
+    )
+    webRouter.post(
+      '/admin/users/bulk/preview',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.previewBulkUsers
+    )
+    webRouter.post(
+      '/admin/users/bulk/execute',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.executeBulkUsers
+    )
+    webRouter.get(
+      '/admin/users/export.csv',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminDataController.exportUsers
+    )
+    webRouter.post(
+      '/admin/users/import/preview',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminDataController.csvUpload,
+      AdminDataController.previewUserImport
+    )
+    webRouter.post(
+      '/admin/users/import/execute',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminDataController.executeUserImport
+    )
+    webRouter.get(
+      '/admin/users/:userId',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.show
+    )
+    webRouter.post(
+      '/admin/users/:userId/profile',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.updateProfile
+    )
+    webRouter.post(
+      '/admin/users/:userId/suspend',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.suspend
+    )
+    webRouter.post(
+      '/admin/users/:userId/unsuspend',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.unsuspend
+    )
+    webRouter.post(
+      '/admin/users/:userId/clear-sessions',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.clearSessions
+    )
+    webRouter.post(
+      '/admin/users/:userId/sessions/:managementId/delete',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.clearManagedSession
+    )
+    webRouter.post(
+      '/admin/users/:userId/sessions/:managementId/retain',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.retainManagedSession
+    )
+    webRouter.post(
+      '/admin/users/:userId/password',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.setPassword
+    )
+    webRouter.post(
+      '/admin/users/:userId/unlock',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.unlockUser
+    )
+    webRouter.post(
+      '/admin/users/:userId/admin-role',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.setAdmin
+    )
+    webRouter.post(
+      '/admin/users/:userId/delete',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminUserController.deleteUser
+    )
+    webRouter.post(
+      '/admin/users/:userId/impersonate',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminImpersonationController.start
+    )
+    webRouter.get(
+      '/admin/projects',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminProjectController.index
+    )
+    webRouter.post(
+      '/admin/projects/bulk/preview',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminProjectController.previewBulkProjects
+    )
+    webRouter.post(
+      '/admin/projects/bulk/execute',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminProjectController.executeBulkProjects
+    )
+    webRouter.get(
+      '/admin/projects/export.csv',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminDataController.exportProjects
+    )
+    webRouter.get(
+      '/admin/projects/:projectId',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminProjectController.show
+    )
+    webRouter.post(
+      '/admin/projects/:projectId/transfer',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminProjectController.transferOwnership
+    )
+    webRouter.post(
+      '/admin/projects/:projectId/delete',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminProjectController.deleteProject
+    )
+    webRouter.get(
+      '/admin/audit-log',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminAuditLogController.index
+    )
+    webRouter.get(
+      '/admin/bulk-jobs/:jobId',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminBulkJobController.show
+    )
+    webRouter.post(
+      '/admin/bulk-jobs/:jobId/retry',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminBulkJobController.retry
+    )
+    webRouter.get(
+      '/admin/bulk-jobs/:jobId/results.csv',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      AdminBulkJobController.exportResults
+    )
+    webRouter.post(
+      '/admin/impersonation/exit',
+      AdminImpersonationController.exit
+    )
     webRouter.post(
       '/admin/openEditor',
       AuthorizationMiddleware.ensureUserIsSiteAdmin,

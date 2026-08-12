@@ -1,0 +1,53 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.row
+				.col-sm-12
+					.card
+						.card-body
+							.page-header
+								h1 Preview User Import
+								p.text-muted CSV columns: email, first_name, last_name
+
+							.table-responsive
+								table.table.table-striped.align-middle
+									thead
+										tr
+											th Row
+											th Email
+											th First name
+											th Last name
+											th Validation
+									tbody
+										each row in rows
+											tr
+												td= row.rowNumber
+												td= row.email || 'Invalid'
+												td= row.firstName
+												td= row.lastName
+												td
+													if row.error
+														span.badge.bg-danger= row.error
+													else
+														span.badge.bg-success Ready
+
+							if hasErrors
+								.alert.alert-danger Fix the invalid CSV rows before importing.
+								a.btn.btn-secondary(href='/admin/users') Back to users
+							else
+								form(method='post', action='/admin/users/import/execute')
+									input(name='_csrf', type='hidden', value=csrfToken)
+									input(name='rows', type='hidden', value=serializedRows)
+									.row.row-spaced
+										.col-sm-6
+											label.form-label(for='admin-user-import-confirm') Type IMPORT to confirm
+											input#admin-user-import-confirm.form-control(
+												name='confirm'
+												required
+												autocomplete='off'
+											)
+										.col-sm-6.d-flex.align-items-end.gap-2
+											button.btn.btn-danger(type='submit') Import users
+											a.btn.btn-secondary(href='/admin/users') Cancel

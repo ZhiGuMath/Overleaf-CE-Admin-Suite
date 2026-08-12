@@ -185,7 +185,9 @@ async function clearSAMLData(userId, auditLog, sendEmail) {
   )
 
   if (sendEmail) {
-    await EmailHandler.promises.sendEmail('SAMLDataCleared', { to: user.email })
+    await EmailHandler.promises.sendEmail('SAMLDataCleared', {
+      to: user.email,
+    })
   }
 }
 
@@ -236,7 +238,7 @@ async function setDefaultEmailAddress(
   }
 
   const oldEmail = user.email
-  const userEmail = user.emails.find(e => e.email === email)
+  const userEmail = user.emails.find((e) => e.email === email)
   if (!userEmail) {
     throw new Error('Default email does not belong to user')
   }
@@ -289,7 +291,7 @@ async function setDefaultEmailAddress(
       oldEmail,
       email,
       deleteOldEmail
-    ).catch(err => {
+    ).catch((err) => {
       logger.error({ err }, 'failed to send security alert email')
     })
   }
@@ -449,7 +451,7 @@ async function maybeCreateRedundantSubscriptionNotification(userId, email) {
 
   const affiliations =
     await InstitutionsAPI.promises.getUserAffiliations(userId)
-  const confirmedAffiliation = affiliations.find(a => a.email === email)
+  const confirmedAffiliation = affiliations.find((a) => a.email === email)
   if (!confirmedAffiliation || confirmedAffiliation.licence === 'free') {
     return
   }
@@ -633,6 +635,24 @@ async function suspendUser(userId, auditLog = {}) {
   )
 }
 
+async function unsuspendUser(userId, auditLog = {}) {
+  const res = await updateUser(
+    { _id: userId, suspended: true },
+    { $unset: { suspended: true } }
+  )
+  if (res.matchedCount !== 1) {
+    throw new Errors.NotFoundError('user id not found or not suspended')
+  }
+  await UserAuditLogHandler.promises.addEntry(
+    userId,
+    'account-unsuspension',
+    auditLog.initiatorId,
+    auditLog.ip,
+    auditLog.info || {}
+  )
+  await UserSessionsManager.promises.removeSessionsFromRedis({ _id: userId })
+}
+
 function _securityAlertPrimaryEmailChangedExtraRecipients(
   emailsData,
   oldEmail,
@@ -650,12 +670,12 @@ function _securityAlertPrimaryEmailChangedExtraRecipients(
   const emailsToIgnore = new Set([oldEmail, email])
 
   // Remove non-confirmed emails
-  const confirmedEmails = emailsData.filter(email => !!email.lastConfirmedAt)
+  const confirmedEmails = emailsData.filter((email) => !!email.lastConfirmedAt)
 
   // Group other emails by institution, separating out those with no institution and grouping them instead by domain.
   // The keys for each group are not used for anything other than the grouping, so can have a slightly paranoid format
   // to avoid any potential clash
-  const groupedEmails = _.groupBy(confirmedEmails, emailData => {
+  const groupedEmails = _.groupBy(confirmedEmails, (emailData) => {
     if (!emailData.affiliation || !emailData.affiliation.institution) {
       return `domain:${EmailHelper.getDomain(emailData.email)}`
     }
@@ -689,6 +709,7 @@ export default {
   migrateDefaultEmailAddress: callbackify(migrateDefaultEmailAddress),
   updateUser: callbackify(updateUser),
   suspendUser: callbackify(suspendUser),
+  unsuspendUser: callbackify(unsuspendUser),
   promises: {
     addAffiliationForNewUser,
     addEmailAddress,
@@ -702,5 +723,6 @@ export default {
     migrateDefaultEmailAddress,
     updateUser,
     suspendUser,
+    unsuspendUser,
   },
 }

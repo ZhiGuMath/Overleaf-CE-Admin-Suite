@@ -1,0 +1,112 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1= group.name
+				p
+					a(href=`/manage/organizations/${organization._id}`)= organization.name
+			.row
+				.col-md-7
+					h2 Members
+					if memberships.length
+						table.table.table-striped
+							thead
+								tr
+									th User
+									th Role
+									th Status
+									th
+							tbody
+								each membership in memberships
+									- const user = users.get(String(membership.userId))
+									tr
+										td= user ? user.email : membership.userId
+										td= membership.role
+										td= membership.status
+										td
+										form(method='post', action=`/manage/groups/${group._id}/members/${membership._id}/delete`)
+											input(type='hidden', name='_csrf', value=csrfToken)
+											button.btn.btn-sm.btn-danger(type='submit') Remove
+					else
+						p.text-muted No members.
+				.col-md-5
+					h2 Add member
+					form(method='post', action=`/manage/groups/${group._id}/members`)
+						input(type='hidden', name='_csrf', value=csrfToken)
+						input(type='hidden', name='organizationId', value=organization._id)
+						.form-group
+							label.form-label(for='member-email') User email
+							input#member-email.form-control(name='email', type='email', required)
+						.form-group
+							label.form-label(for='member-role') Role
+							select#member-role.form-control(name='role')
+								option(value='member') Member
+								option(value='groupAdmin') Group administrator
+						button.btn.btn-primary(type='submit') Add member
+					hr
+					h2 Import members
+					form(method='post', enctype='multipart/form-data', action=`/manage/groups/${group._id}/members/import?_csrf=${csrfToken}`)
+						.form-group
+							label.form-label(for='member-csv') CSV file
+							input#member-csv.form-control(name='csvFile', type='file', accept='.csv,text/csv', required)
+						button.btn.btn-secondary(type='submit') Import CSV
+				hr
+				h2 Group projects
+				if bindings.length
+					table.table.table-striped
+						thead
+							tr
+								th Project
+								th Access
+								th
+						tbody
+							each binding in bindings
+								- const project = projects.get(String(binding.projectId))
+								tr
+									td= project ? project.name : binding.projectId
+									td= binding.privilegeLevel
+									td
+									form(method='post', action=`/manage/groups/${group._id}/projects/${binding._id}/delete`)
+										input(type='hidden', name='_csrf', value=csrfToken)
+										button.btn.btn-sm.btn-danger(type='submit') Remove
+				else
+					p.text-muted No projects assigned.
+				form(method='post', action=`/manage/groups/${group._id}/projects`)
+					input(type='hidden', name='_csrf', value=csrfToken)
+					input(type='hidden', name='organizationId', value=organization._id)
+					.row
+						.col-md-7.form-group
+							label.form-label(for='project-id') Project ID
+							input#project-id.form-control(name='projectId', required)
+						.col-md-5.form-group
+							label.form-label(for='project-privilege') Access
+							select#project-privilege.form-control(name='privilegeLevel')
+								option(value='readOnly') Read only
+								option(value='readAndWrite') Read and write
+					button.btn.btn-primary(type='submit') Assign project
+				hr
+				h2 Group settings
+				form(method='post', action=`/manage/groups/${group._id}`)
+					input(type='hidden', name='_csrf', value=csrfToken)
+					.form-group
+						label.form-label(for='group-settings-description') Description
+						textarea#group-settings-description.form-control(name='description', rows='3')= group.description || ''
+					.form-group
+						label.form-label(for='template-project-id') Template project ID
+						input#template-project-id.form-control(name='templateProjectId', value=group.templateProjectId || '')
+					.form-group
+						label.form-label(for='group-announcement') Announcement
+						textarea#group-announcement.form-control(name='announcementMessage', rows='3')= group.announcement && group.announcement.message || ''
+					.form-group
+						label.form-label(for='group-announcement-enabled') Announcement status
+						select#group-announcement-enabled.form-control(name='announcementEnabled')
+							option(value='false', selected=!(group.announcement && group.announcement.enabled)) Disabled
+							option(value='true', selected=group.announcement && group.announcement.enabled) Enabled
+					.form-group
+						label.form-label(for='default-project-privilege') Default project access
+						select#default-project-privilege.form-control(name='defaultProjectPrivilege')
+							option(value='readOnly', selected=!group.accessPolicy || group.accessPolicy.defaultProjectPrivilege === 'readOnly') Read only
+							option(value='readAndWrite', selected=group.accessPolicy && group.accessPolicy.defaultProjectPrivilege === 'readAndWrite') Read and write
+					button.btn.btn-primary(type='submit') Save group

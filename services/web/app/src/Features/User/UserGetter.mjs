@@ -1,5 +1,5 @@
 import { callbackify } from 'node:util'
-import { db } from '../../infrastructure/mongodb.mjs'
+import { db, ObjectId } from '../../infrastructure/mongodb.mjs'
 import moment from 'moment'
 import settings from '@overleaf/settings'
 import InstitutionsAPI from '../Institutions/InstitutionsAPI.mjs'
@@ -134,7 +134,7 @@ async function getUserConfirmedEmails(userId) {
     throw new Error('User not Found')
   }
 
-  return user.emails.filter(email => !!email.confirmedAt)
+  return user.emails.filter((email) => !!email.confirmedAt)
 }
 
 async function getSsoUsersAtInstitution(institutionId, projection) {
@@ -232,7 +232,7 @@ async function getInstitutionUsersByHostname(hostname) {
     hostname,
     projection
   )
-  users.forEach(user => {
+  users.forEach((user) => {
     user.emails = decorateFullEmails(
       user.email,
       user.emails,
@@ -247,6 +247,54 @@ async function getUsers(query, projection) {
   query = normalizeMultiQuery(query)
   if (query?._id?.$in?.length === 0) return [] // shortcut for getUsers([])
   return await db.users.find(query, { projection }).toArray()
+}
+
+const ADMIN_USER_PROJECTION = {
+  _id: 1,
+  email: 1,
+  first_name: 1,
+  last_name: 1,
+  isAdmin: 1,
+  suspended: 1,
+  lastLoggedIn: 1,
+  lastLoginIp: 1,
+  loginCount: 1,
+  signUpDate: 1,
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+async function getAdminUsers({ search = '', page = 1, limit = 25 } = {}) {
+  page = Math.max(Number.parseInt(page, 10) || 1, 1)
+  limit = Math.min(Math.max(Number.parseInt(limit, 10) || 25, 1), 100)
+  search = search.trim()
+
+  const query = {}
+  if (search) {
+    const matcher = new RegExp(escapeRegExp(search), 'i')
+    query.$or = [
+      { email: matcher },
+      { first_name: matcher },
+      { last_name: matcher },
+    ]
+    if (ObjectId.isValid(search)) {
+      query.$or.push({ _id: new ObjectId(search) })
+    }
+  }
+
+  const [users, total] = await Promise.all([
+    db.users
+      .find(query, { projection: ADMIN_USER_PROJECTION })
+      .sort({ signUpDate: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .toArray(),
+    db.users.countDocuments(query),
+  ])
+
+  return { users, total, page, limit }
 }
 
 // check for duplicate email address. This is also enforced at the DB level
@@ -271,6 +319,7 @@ const UserGetter = {
   getUsersByHostname: callbackify(getUsersByHostname),
   getInstitutionUsersByHostname: callbackify(getInstitutionUsersByHostname),
   getUsers: callbackify(getUsers),
+  getAdminUsers: callbackify(getAdminUsers),
   // check for duplicate email address. This is also enforced at the DB level
   ensureUniqueEmailAddress: callbackify(ensureUniqueEmailAddress),
   getWritefullData: callbackify(getWritefullData),
@@ -289,6 +338,7 @@ const UserGetter = {
     getUsersByHostname,
     getInstitutionUsersByHostname,
     getUsers,
+    getAdminUsers,
     ensureUniqueEmailAddress,
     getWritefullData,
   },
@@ -304,7 +354,7 @@ const decorateFullEmails = (
     emailData.default = emailData.email === defaultEmail
 
     const affiliation = affiliationsData.find(
-      aff => aff.email === emailData.email
+      (aff) => aff.email === emailData.email
     )
     if (affiliation) {
       const {
@@ -356,7 +406,8 @@ const decorateFullEmails = (
 
     if (emailData.samlProviderId) {
       emailData.samlIdentifier = samlIdentifiers.find(
-        samlIdentifier => samlIdentifier.providerId === emailData.samlProviderId
+        (samlIdentifier) =>
+          samlIdentifier.providerId === emailData.samlProviderId
       )
     }
 

@@ -1,0 +1,63 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.row
+				.col-sm-12
+					.card
+						.card-body
+							.page-header
+								h1 Bulk Operation Status
+								p.text-muted
+									code= job.id
+
+							dl.row
+								dt.col-sm-3 Type
+								dd.col-sm-9= job.type
+								dt.col-sm-3 Action
+								dd.col-sm-9= job.action
+								dt.col-sm-3 Targets
+								dd.col-sm-9= job.targetCount
+								dt.col-sm-3 State
+								dd.col-sm-9= job.state
+								dt.col-sm-3 Progress
+								dd.col-sm-9 #{ job.progress || 0 }%
+								dt.col-sm-3 Created
+								dd.col-sm-9= moment(job.createdAt).format('YYYY-MM-DD HH:mm:ss')
+
+							if job.result
+								.alert.alert-success(role='status')
+									| Updated #{ job.result.updated } of #{ job.result.selected } selected records; #{ job.result.failed || 0 } failed.
+								if job.result.results
+									.table-responsive
+										table.table.table-striped.align-middle
+											thead
+												tr
+													th Target
+													th Result
+											tbody
+												each result in job.result.results
+													tr
+														td
+															strong= result.label
+															br
+															code= result.targetId
+														td= result.success ? (result.skipped ? 'Skipped' : 'Completed') : result.error
+							if job.failedReason
+								.alert.alert-danger(role='alert')= job.failedReason
+
+							.d-flex.gap-2
+								if job.state === 'failed'
+									form(method='post', action=`/admin/bulk-jobs/${job.id}/retry`)
+										input(name='_csrf', type='hidden', value=csrfToken)
+										button.btn.btn-danger(type='submit') Retry job
+								a.btn.btn-secondary(
+									href=job.type === 'users' ? '/admin/users' : '/admin/projects'
+								) Return to list
+								if job.result
+									a.btn.btn-secondary(href=`/admin/bulk-jobs/${job.id}/results.csv`) Download results
+
+							if ['waiting', 'active', 'delayed'].includes(job.state)
+								script(nonce=scriptNonce).
+									setTimeout(function () { window.location.reload() }, 2000)

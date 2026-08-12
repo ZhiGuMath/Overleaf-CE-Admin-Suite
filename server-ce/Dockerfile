@@ -70,6 +70,10 @@ RUN chmod 600 /etc/cron.d/crontab-deletion
 # ------------------------------------------------------------------
 COPY server-ce/init_scripts/ /etc/my_init.d/
 COPY server-ce/init_preshutdown_scripts/ /etc/my_init.pre_shutdown.d/
+RUN find -L /etc/service /etc/my_init.d /etc/my_init.pre_shutdown.d /overleaf/cron \
+    -type f -exec sed -i 's/\r$//' {} + && \
+    chmod 755 /etc/service/*/run /etc/my_init.d/* \
+    /etc/my_init.pre_shutdown.d/* /overleaf/cron/*
 
 # Copy app settings files
 # -----------------------
@@ -83,14 +87,16 @@ COPY server-ce/config/custom-environment-variables.json /overleaf/services/histo
 # Copy grunt thin wrapper
 # -----------------------
 ADD server-ce/bin/grunt /usr/local/bin/grunt
-RUN chmod +x /usr/local/bin/grunt
+RUN sed -i 's/\r$//' /usr/local/bin/grunt && chmod +x /usr/local/bin/grunt
 
 # Copy history helper scripts
 # ---------------------------
 ADD server-ce/bin/flush-history-queues /overleaf/bin/flush-history-queues
-RUN chmod +x /overleaf/bin/flush-history-queues
+RUN sed -i 's/\r$//' /overleaf/bin/flush-history-queues && \
+    chmod +x /overleaf/bin/flush-history-queues
 ADD server-ce/bin/force-history-resyncs /overleaf/bin/force-history-resyncs
-RUN chmod +x /overleaf/bin/force-history-resyncs
+RUN sed -i 's/\r$//' /overleaf/bin/force-history-resyncs && \
+    chmod +x /overleaf/bin/force-history-resyncs
 
 # Copy Latexmkrc
 # -----------------------

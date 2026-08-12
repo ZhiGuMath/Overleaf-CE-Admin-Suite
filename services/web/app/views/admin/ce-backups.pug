@@ -1,0 +1,76 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1 Backup and Recovery
+			.row
+				.col-md-6
+					h2 Request predefined job
+					form(method='post', action='/admin/backups/jobs')
+						input(type='hidden', name='_csrf', value=csrfToken)
+						.form-group
+							label.form-label(for='backup-operation') Operation
+							select#backup-operation.form-control(name='operation')
+								option(value='backup') Create backup
+								option(value='verify') Verify backup
+								option(value='recovery-drill') Recovery drill
+								option(value='restore-plan') Prepare full restore plan
+						.form-group
+							label.form-label(for='backup-destination') Destination
+							select#backup-destination.form-control(name='destination')
+								option(value='local') Local root-only host storage
+								option(value='s3') S3-compatible destination configured on runner
+						.form-group
+							label.form-label(for='source-backup-job') Source backup job ID
+							input#source-backup-job.form-control(name='backupJobId')
+						button.btn.btn-primary(type='submit') Submit job
+				.col-md-6
+					h2 Schedule
+					form(method='post', action='/admin/backups/schedule')
+						input(type='hidden', name='_csrf', value=csrfToken)
+						.form-group
+							label.form-label Enabled
+							select.form-control(name='enabled')
+								option(value='false', selected=!schedule || !schedule.enabled) No
+								option(value='true', selected=schedule && schedule.enabled) Yes
+						.form-group
+							label.form-label Destination
+							select.form-control(name='destination')
+								option(value='local', selected=!schedule || schedule.destination === 'local') Local
+								option(value='s3', selected=schedule && schedule.destination === 's3') S3-compatible
+						.form-group
+							label.form-label Interval
+							select.form-control(name='intervalHours')
+								each hours in [6, 12, 24, 168]
+									option(value=hours, selected=schedule && schedule.intervalHours === hours) #{hours} hours
+						.form-group
+							label.form-label Retained backups
+							input.form-control(type='number', name='retentionCount', min='1', max='100', value=schedule ? schedule.retentionCount : 7)
+						button.btn.btn-primary(type='submit') Save schedule
+			hr
+			h2 Backup jobs
+			if jobs.length
+				table.table.table-striped
+					thead
+						tr
+							th ID
+							th Operation
+							th Destination
+							th Status
+							th Size
+							th Checksum
+							th Created
+					tbody
+						each job in jobs
+							tr
+								td= job._id
+								td= job.operation
+								td= job.destination
+								td= job.status
+								td= job.sizeBytes || ''
+								td= job.checksum || job.error || ''
+								td= job.createdAt
+			else
+				p.text-muted No backup jobs.

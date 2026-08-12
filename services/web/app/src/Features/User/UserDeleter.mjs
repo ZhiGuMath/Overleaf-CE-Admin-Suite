@@ -17,12 +17,14 @@ import Errors from '../Errors/Errors.js'
 import OnboardingDataCollectionManager from '../OnboardingDataCollection/OnboardingDataCollectionManager.mjs'
 import EmailHandler from '../Email/EmailHandler.mjs'
 import Features from '../../infrastructure/Features.mjs'
+import { db } from '../../infrastructure/mongodb.mjs'
 
 export default {
   deleteUser: callbackify(deleteUser),
   deleteMongoUser: callbackify(deleteMongoUser),
   expireDeletedUser: callbackify(expireDeletedUser),
   ensureCanDeleteUser: callbackify(ensureCanDeleteUser),
+  restoreDeletedUser: callbackify(restoreDeletedUser),
   expireDeletedUsersAfterDuration: callbackify(expireDeletedUsersAfterDuration),
 
   promises: {
@@ -30,8 +32,29 @@ export default {
     deleteMongoUser,
     expireDeletedUser,
     ensureCanDeleteUser,
+    restoreDeletedUser,
     expireDeletedUsersAfterDuration,
   },
+}
+
+async function restoreDeletedUser(userId) {
+  const deletedUser = await DeletedUser.findOne({
+    'deleterData.deletedUserId': userId,
+  }).exec()
+  if (!deletedUser) {
+    throw new Errors.NotFoundError('deleted_user_not_found')
+  }
+  if (!deletedUser.user) {
+    throw new Errors.NotFoundError('deleted_user_too_old_to_restore')
+  }
+  const existing = await User.findOne({
+    $or: [{ _id: userId }, { email: deletedUser.user.email }],
+  }).exec()
+  if (existing) {
+    throw new Errors.ForbiddenError('A live user already has this ID or email')
+  }
+  await db.users.insertOne(deletedUser.user.toObject())
+  await DeletedUser.deleteOne({ _id: deletedUser._id }).exec()
 }
 
 async function deleteUser(userId, options) {

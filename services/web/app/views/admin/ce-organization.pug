@@ -1,0 +1,97 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1= organization.name
+				p
+					code= organization.slug
+					if institution
+						|  · #{institution.name}
+			.row
+				.col-md-7
+					h2 Groups
+					if groups.length
+						table.table.table-striped
+							thead
+								tr
+									th Name
+									th Description
+									th
+							tbody
+								each group in groups
+									tr
+										td= group.name
+										td= group.description || ''
+										td: a.btn.btn-sm.btn-secondary(href=`/manage/groups/${group._id}`) Manage
+					else
+						p.text-muted No groups configured.
+				.col-md-5
+					h2 Create group
+					form(method='post', action=`/manage/organizations/${organization._id}/groups`)
+						input(type='hidden', name='_csrf', value=csrfToken)
+						.form-group
+							label.form-label(for='group-name') Name
+							input#group-name.form-control(name='name', required)
+						.form-group
+							label.form-label(for='group-description') Description
+							textarea#group-description.form-control(name='description', rows='3')
+						button.btn.btn-primary(type='submit') Create group
+				hr
+				h2 Organization settings
+				form(method='post', action=`/manage/organizations/${organization._id}`)
+					input(type='hidden', name='_csrf', value=csrfToken)
+					.row
+						.col-md-4.form-group
+							label.form-label(for='display-name') Display name
+							input#display-name.form-control(name='displayName', value=organization.branding && organization.branding.displayName || '')
+						.col-md-4.form-group
+							label.form-label(for='logo-url') Logo URL
+							input#logo-url.form-control(name='logoUrl', value=organization.branding && organization.branding.logoUrl || '')
+						.col-md-4.form-group
+							label.form-label(for='primary-color') Primary color
+							input#primary-color.form-control(name='primaryColor', value=organization.branding && organization.branding.primaryColor || '')
+					.form-group
+						label.form-label(for='announcement-message') Announcement
+						textarea#announcement-message.form-control(name='announcementMessage', rows='3')= organization.announcement && organization.announcement.message || ''
+					.form-group
+						label.form-label(for='announcement-enabled') Announcement status
+						select#announcement-enabled.form-control(name='announcementEnabled')
+							option(value='false', selected=!(organization.announcement && organization.announcement.enabled)) Disabled
+							option(value='true', selected=organization.announcement && organization.announcement.enabled) Enabled
+					.form-group
+						label.form-label(for='allowed-domains') Allowed email domains
+						input#allowed-domains.form-control(name='allowedEmailDomains', value=organization.accessPolicy && (organization.accessPolicy.allowedEmailDomains || []).join(', ') || '')
+					.form-group
+						label.form-label(for='external-collaborators') External collaborators
+						select#external-collaborators.form-control(name='externalCollaboratorsAllowed')
+							option(value='true', selected=!organization.accessPolicy || organization.accessPolicy.externalCollaboratorsAllowed !== false) Allowed
+							option(value='false', selected=organization.accessPolicy && organization.accessPolicy.externalCollaboratorsAllowed === false) Blocked
+					button.btn.btn-primary(type='submit') Save settings
+				hr
+				h2 Organization roles
+				form.form-inline(method='post', action=`/manage/organizations/${organization._id}/administrators`)
+					input(type='hidden', name='_csrf', value=csrfToken)
+					.form-group
+						label.sr-only(for='organization-admin-email') Administrator email
+						input#organization-admin-email.form-control(name='email', type='email', placeholder='administrator@example.com', required)
+					button.btn.btn-primary(type='submit') Add administrator
+				table.table.table-striped
+					thead
+						tr
+							th User
+							th Role
+							th
+					tbody
+						each membership in memberships
+							if !membership.groupId
+								- const user = users.get(String(membership.userId))
+								tr
+									td= user ? user.email : membership.userId
+									td= membership.role
+									td
+										if membership.role !== 'organizationOwner'
+											form(method='post', action=`/manage/organizations/${organization._id}/administrators/${membership._id}/delete`)
+												input(type='hidden', name='_csrf', value=csrfToken)
+												button.btn.btn-sm.btn-danger(type='submit') Remove

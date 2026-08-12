@@ -1,0 +1,30 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.row
+				.col-sm-12
+					.card
+						.card-body
+							.page-header
+								h1 User Import Results
+								p.text-muted Activation URLs are shown only in this response.
+
+							.table-responsive
+								table.table.table-striped.align-middle
+									thead
+										tr
+											th Email
+											th Result
+											th Activation URL
+									tbody
+										each result in results
+											tr
+												td= result.email
+												td= result.success ? 'Created' : result.error
+												td
+													if result.success
+														code= result.setNewPasswordUrl
+
+							a.btn.btn-primary(href='/admin/users') Return to users

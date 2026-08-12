@@ -1,0 +1,76 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1 Compilation and TeX Live
+			.row
+				.col-md-8
+					h2 Active compile jobs
+					if active.length
+						table.table.table-striped
+							thead
+								tr
+									th Project
+									th User
+									th Started
+									th
+							tbody
+								each job in active
+									tr
+										td= job.projectId
+										td= job.userId || 'Project owner'
+										td= job.startedAt
+										td
+											form(method='post', action=`/admin/compile/jobs/${job.jobId}/stop`)
+												input(type='hidden', name='_csrf', value=csrfToken)
+												button.btn.btn-sm.btn-danger(type='submit') Stop
+					else
+						p.text-muted No active compile jobs.
+					h2 Recent compile jobs
+					if recent.length
+						table.table.table-striped
+							thead
+								tr
+									th Project
+									th Status
+									th Duration
+									th Finished
+							tbody
+								each job in recent
+									tr
+										td= job.projectId
+										td= job.status
+										td #{job.durationMs || 0} ms
+										td= job.finishedAt
+					else
+						p.text-muted No recent compile jobs.
+				.col-md-4
+					h2 TeX environment
+					dl
+						dt LaTeX
+						dd= texLive.latexVersion
+						dt TeX Live manager
+						dd= texLive.tlmgrVersion
+						dt TEXMF root
+						dd= texLive.texmfRoot
+						dt Allowed compilers
+						dd= texLive.compilers.join(', ')
+						dt Allowed images
+						dd= texLive.images.join(', ') || 'Default image only'
+			hr
+			h2 Compile data cleanup
+			ul
+				each directory in cleanupDirectories
+					li #{directory.name}: #{directory.entries} entries
+			form(method='post', action='/admin/compile/cleanup')
+				input(type='hidden', name='_csrf', value=csrfToken)
+				.form-group
+					label.form-label(for='age-hours') Remove entries older than
+					select#age-hours.form-control(name='ageHours')
+						option(value='24') 24 hours
+						option(value='72') 3 days
+						option(value='168') 7 days
+						option(value='720') 30 days
+				button.btn.btn-danger(type='submit') Clean expired compile data

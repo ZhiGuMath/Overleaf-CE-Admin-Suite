@@ -1,0 +1,165 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.row
+				.col-sm-12
+					a.btn.btn-secondary.row-spaced(href='/admin/users') Back to users
+					h1 Manage User
+					p
+						code= user._id
+
+			.row
+				.col-md-7
+					.card
+						.card-body
+							h2 Account details
+							form(method='post', action=`/admin/users/${user._id}/profile`)
+								input(name='_csrf', type='hidden', value=csrfToken)
+								.form-group
+									label.form-label(for='admin-first-name') First name
+									input#admin-first-name.form-control(
+										name='first_name',
+										value=user.first_name,
+										maxlength='255'
+									)
+								.form-group
+									label.form-label(for='admin-last-name') Last name
+									input#admin-last-name.form-control(
+										name='last_name',
+										value=user.last_name,
+										maxlength='255'
+									)
+								.form-group
+									label.form-label(for='admin-email') Email
+									input#admin-email.form-control(
+										name='email',
+										type='email',
+										value=user.email,
+										required,
+										maxlength='254'
+									)
+								button.btn.btn-primary(type='submit') Save account details
+
+					.card.row-spaced
+						.card-body
+							h2 Set password
+							p.text-muted Existing sessions are cleared after the password changes.
+							form(method='post', action=`/admin/users/${user._id}/password`)
+								input(name='_csrf', type='hidden', value=csrfToken)
+								.form-group
+									label.form-label(for='admin-new-password') New password
+									input#admin-new-password.form-control(
+										name='password',
+										type='password',
+										required,
+										autocomplete='new-password'
+									)
+								button.btn.btn-primary(type='submit') Set password
+
+				.col-md-5
+					.card
+						.card-body
+							h2 Access
+							if !user.isAdmin && !user.suspended && String(user._id) !== String(getSessionUser()._id)
+								form.mb-3(method='post', action=`/admin/users/${user._id}/impersonate`)
+									input(name='_csrf', type='hidden', value=csrfToken)
+									button.btn.btn-warning(type='submit') Impersonate user
+							p
+								strong Account status:
+								if user.suspended
+									span.badge.bg-danger Suspended
+								else
+									span.badge.bg-success Active
+							if user.suspended
+								form(method='post', action=`/admin/users/${user._id}/unsuspend`)
+									input(name='_csrf', type='hidden', value=csrfToken)
+									button.btn.btn-primary(type='submit') Restore account
+							else if String(user._id) !== String(getSessionUser()._id)
+								form(method='post', action=`/admin/users/${user._id}/suspend`)
+									input(name='_csrf', type='hidden', value=csrfToken)
+									button.btn.btn-danger(type='submit') Suspend account
+
+							hr
+							p
+								strong Administrator:
+								= user.isAdmin ? 'Yes' : 'No'
+							if String(user._id) !== String(getSessionUser()._id)
+								form(method='post', action=`/admin/users/${user._id}/admin-role`)
+									input(name='_csrf', type='hidden', value=csrfToken)
+									input(
+										name='isAdmin',
+										type='hidden',
+										value=user.isAdmin ? 'false' : 'true'
+									)
+									button.btn(type='submit', class=user.isAdmin ? 'btn-danger' : 'btn-primary')= user.isAdmin ? 'Revoke administrator' : 'Grant administrator'
+
+							hr
+							form(method='post', action=`/admin/users/${user._id}/clear-sessions`)
+								input(name='_csrf', type='hidden', value=csrfToken)
+								button.btn.btn-secondary(type='submit') Clear all sessions
+
+					.card.row-spaced
+						.card-body
+							h2 Login information
+							dl
+								dt Last login
+								dd= user.lastLoggedIn ? moment(user.lastLoggedIn).format('YYYY-MM-DD HH:mm') : 'Never'
+								dt Last login IP
+								dd= user.lastLoginIp || 'Unknown'
+								dt Login count
+								dd= user.loginCount || 0
+								dt Failed login count
+								dd= user.failedLoginCount || 0
+								dt Last failed login
+								dd= user.lastFailedLogin ? moment(user.lastFailedLogin).format('YYYY-MM-DD HH:mm') : 'Never'
+								dt Account lock
+								dd= user.lockedAt ? `Locked since ${moment(user.lockedAt).format('YYYY-MM-DD HH:mm')}` : 'Unlocked'
+							if user.lockedAt
+								form(method='post', action=`/admin/users/${user._id}/unlock`)
+									input(name='_csrf', type='hidden', value=csrfToken)
+									button.btn.btn-primary(type='submit') Unlock account
+
+					.card.row-spaced
+						.card-body
+							h2 Active sessions
+							if sessions.length
+								each session in sessions
+									.border-top.pt-3.mt-3
+										dl
+											dt Created
+											dd= session.sessionCreated ? moment(session.sessionCreated).format('YYYY-MM-DD HH:mm') : 'Unknown'
+											dt IP address
+											dd= session.ipAddress || 'Unknown'
+											dt Device
+											dd= session.userAgent || 'Unknown'
+											dt Session reference
+											dd
+												code= session.managementId
+										.d-flex.flex-wrap.gap-2
+											form(method='post', action=`/admin/users/${user._id}/sessions/${session.managementId}/delete`)
+												input(name='_csrf', type='hidden', value=csrfToken)
+												button.btn.btn-danger.btn-sm(type='submit') Revoke session
+											form(method='post', action=`/admin/users/${user._id}/sessions/${session.managementId}/retain`)
+												input(name='_csrf', type='hidden', value=csrfToken)
+												button.btn.btn-secondary.btn-sm(type='submit') Keep only this session
+							else
+								p.text-muted No active sessions found.
+
+					if !user.isAdmin && String(user._id) !== String(getSessionUser()._id)
+						.card.row-spaced.border-danger
+							.card-body
+								h2 Delete user
+								p This deletes the account and its projects. The deleted-user record follows the configured retention policy.
+								form(method='post', action=`/admin/users/${user._id}/delete`)
+									input(name='_csrf', type='hidden', value=csrfToken)
+									.form-group
+										label.form-label(for='admin-confirm-email') Type #{ user.email } to confirm
+										input#admin-confirm-email.form-control(
+											name='confirmEmail',
+											type='email',
+											required,
+											autocomplete='off'
+										)
+									button.btn.btn-danger(type='submit') Delete user and projects

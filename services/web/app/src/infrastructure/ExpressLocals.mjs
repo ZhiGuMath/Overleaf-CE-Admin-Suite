@@ -15,6 +15,7 @@ import AdminAuthorizationHelper from '../Features/Helpers/AdminAuthorizationHelp
 import { addOptionalCleanupHandlerAfterDrainingConnections } from './GracefulShutdown.mjs'
 import { sanitizeSessionUserForFrontEnd } from './FrontEndUser.mjs'
 import { expressify } from '@overleaf/promise-utils'
+import CeBrandingHandler from '../Features/ServerAdmin/CeBrandingHandler.mjs'
 
 const {
   canRedirectToAdminDomain,
@@ -270,6 +271,11 @@ export default async function (webRouter, privateApiRouter, publicApiRouter) {
   })
 
   webRouter.use(function (req, res, next) {
+    res.locals.adminImpersonation = req.session.adminImpersonation || null
+    next()
+  })
+
+  webRouter.use(function (req, res, next) {
     res.locals.getLoggedInUserId = () =>
       SessionManager.getLoggedInUserId(req.session)
     res.locals.getSessionUser = () => SessionManager.getSessionUser(req.session)
@@ -326,6 +332,13 @@ export default async function (webRouter, privateApiRouter, publicApiRouter) {
     res.locals.settings = Settings
     next()
   })
+
+  webRouter.use(
+    expressify(async function (req, res, next) {
+      res.locals.ceBranding = await CeBrandingHandler.promises.getBranding()
+      next()
+    })
+  )
 
   webRouter.use(function (req, res, next) {
     res.locals.showThinFooter = !Features.hasFeature('saas')

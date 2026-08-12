@@ -1,0 +1,62 @@
+extends ../layout-marketing
+
+block content
+	#main-content.content.content-alt
+		.container
+			.page-header
+				h1 Analytics and Reports
+			p.text-muted Counts below the configured cohort size are suppressed. Compile statistics cover the most recent 100 registered jobs.
+			.row
+				.col-md-4
+					h2 Users
+					dl
+						dt Total
+						dd= report.snapshot.users.total == null ? 'Suppressed' : report.snapshot.users.total
+						dt Daily active
+						dd= report.snapshot.users.activeDaily == null ? 'Suppressed' : report.snapshot.users.activeDaily
+						dt Monthly active
+						dd= report.snapshot.users.activeMonthly == null ? 'Suppressed' : report.snapshot.users.activeMonthly
+						dt Registered today
+						dd= report.snapshot.users.registeredDaily == null ? 'Suppressed' : report.snapshot.users.registeredDaily
+				.col-md-4
+					h2 Projects and organizations
+					dl
+						dt Projects
+						dd= report.snapshot.projects.total == null ? 'Suppressed' : report.snapshot.projects.total
+						dt Updated today
+						dd= report.snapshot.projects.updatedDaily == null ? 'Suppressed' : report.snapshot.projects.updatedDaily
+						dt Organizations
+						dd= report.snapshot.organizations.total == null ? 'Suppressed' : report.snapshot.organizations.total
+						dt Active memberships
+						dd= report.snapshot.organizations.memberships == null ? 'Suppressed' : report.snapshot.organizations.memberships
+				.col-md-4
+					h2 Compiles and storage
+					dl
+						dt Recent compiles
+						dd= report.snapshot.compiles.recent == null ? 'Suppressed' : report.snapshot.compiles.recent
+						dt Recent failures
+						dd= report.snapshot.compiles.failed == null ? 'Suppressed' : report.snapshot.compiles.failed
+						dt Running
+						dd= report.snapshot.compiles.running == null ? 'Suppressed' : report.snapshot.compiles.running
+						dt Mongo data bytes
+						dd= report.snapshot.storage.mongoDataBytes
+			hr
+			h2 Privacy and retention
+			form(method='post', action='/admin/analytics/settings')
+				input(type='hidden', name='_csrf', value=csrfToken)
+				.row
+					.col-md-4.form-group
+						label.form-label Retention days
+						input.form-control(type='number', name='retentionDays', min='7', max='730', value=report.controls.retentionDays)
+					.col-md-4.form-group
+						label.form-label Minimum cohort size
+						input.form-control(type='number', name='minimumCohortSize', min='1', max='100', value=report.controls.minimumCohortSize)
+					.col-md-4.form-group
+						label.form-label Export
+						select.form-control(name='exportEnabled')
+							option(value='false', selected=!report.controls.exportEnabled) Disabled
+							option(value='true', selected=report.controls.exportEnabled) Enabled
+				button.btn.btn-primary(type='submit') Save controls
+			if report.controls.exportEnabled
+				a.btn.btn-secondary(href='/admin/analytics/export.json') Export JSON
+				a.btn.btn-secondary(href='/admin/analytics/export.csv') Export CSV

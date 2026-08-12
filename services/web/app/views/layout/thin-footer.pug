@@ -4,6 +4,19 @@ footer.site-footer
 	.site-footer-content.hidden-print
 		.row
 			ul.site-footer-items.col-lg-9
+				if ceBranding.footerText
+					li= ceBranding.footerText
+				if ceBranding.helpUrl
+					li
+						a(href=ceBranding.helpUrl) Help
+				if ceBranding.termsUrl
+					li
+						a(href=ceBranding.termsUrl) Terms
+				if ceBranding.privacyUrl
+					li
+						a(href=ceBranding.privacyUrl) Privacy
+				li
+					a(href='/source/overleaf-custom-source') Source code
 				if !settings.nav.hide_powered_by
 					li
 						//- year of Server Pro release, static
