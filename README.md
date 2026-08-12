@@ -68,16 +68,113 @@ For isolated compile environments, see the upstream
 This project is not a replacement for Overleaf Server Pro and does not claim to
 provide commercial SSO, TOTP, external storage, webhooks, or Git mirroring.
 
-## Build The CE Image
+## Quick Start (Docker Deploy)
 
-Production images must use the CE Dockerfile and the pinned Community Edition
-base image:
+Pre-built Docker images are published to GitHub Container Registry on every
+release. No local compilation is required.
+
+### 1. Install Docker
 
 ```bash
+curl -fsSL https://get.docker.com | sh
+```
+
+### 2. Create a deployment directory
+
+```bash
+mkdir -p ~/overleaf && cd ~/overleaf
+```
+
+### 3. Create `docker-compose.yml`
+
+```yaml
+services:
+  sharelatex:
+    image: ghcr.io/zhigumath/overleaf-ce-admin-suite:2026.1.1
+    container_name: sharelatex
+    restart: unless-stopped
+    depends_on:
+      - mongo
+      - redis
+    ports:
+      - "80:80"
+    volumes:
+      - overleaf-data:/var/lib/overleaf
+    environment:
+      OVERLEAF_MONGO_URL: mongodb://mongo/sharelatex
+      OVERLEAF_REDIS_HOST: redis
+      OVERLEAF_APP_NAME: "My Overleaf"
+      OVERLEAF_SITE_URL: "https://your-domain.com"
+    env_file:
+      - overleaf.env
+
+  mongo:
+    image: mongo:8.0
+    container_name: mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    command: --replSet overleaf
+    healthcheck:
+      test: echo 'rs.status()' | mongosh --quiet || echo 'rs.initiate()' | mongosh --quiet
+      interval: 10s
+      start_period: 30s
+
+  redis:
+    image: redis:6
+    container_name: redis
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+
+volumes:
+  overleaf-data:
+  mongo-data:
+  redis-data:
+```
+
+### 4. Create the environment file
+
+```bash
+curl -O https://raw.githubusercontent.com/ZhiGuMath/Overleaf-CE-Admin-Suite/zhigu-ce-v2026.1.1/deploy/overleaf.env.example
+cp overleaf.env.example overleaf.env
+# Edit overleaf.env and replace all placeholder secrets with real values
+```
+
+### 5. Start the services
+
+```bash
+docker compose up -d
+```
+
+### 6. Create the first administrator
+
+Open your browser and visit `http://<your-server-ip>/login`. On a fresh
+database, the page redirects to `/launchpad` where you create the first
+administrator account. No default password is shipped.
+
+### 7. Post-installation
+
+- Configure HTTPS (e.g. with a reverse proxy such as Nginx or Caddy).
+- Set up SMTP for email notifications in `overleaf.env`.
+- Configure firewall rules and scheduled backups.
+
+## Build The CE Image (Optional)
+
+If you prefer to build the image from source instead of using the pre-built
+GHCR image:
+
+```bash
+# Build the base image first
+cd server-ce
+cp .dockerignore ../
+docker build --file Dockerfile-base --tag sharelatex/sharelatex-base:latest ../
+
+# Build the CE image
 docker build \
-  --build-arg OVERLEAF_BASE_TAG=sharelatex/sharelatex-base:6.1.0 \
-  --file server-ce/Dockerfile \
-  --tag overleaf-ce-admin-suite:local .
+  --build-arg OVERLEAF_BASE_TAG=sharelatex/sharelatex-base:latest \
+  --file Dockerfile \
+  --tag overleaf-ce-admin-suite:local ../
 ```
 
 Do not use `services/web/Dockerfile` as the production image. Its development
@@ -87,33 +184,13 @@ and web-only stages do not package the complete CE module set.
 
 The `deploy/` directory contains the CE backup and system runner scripts. Copy
 `deploy/overleaf.env.example` to the ignored `deploy/overleaf.env` runtime file
-and replace its secret placeholders with independently generated values. The
-included `docker-compose.yml` is the production template used for the reference
-VPS: it expects that runtime environment file and host paths under
-`/opt/overleaf-data`. Adapt those paths, container image tags, ports, and
-environment values for a different host before starting it. Generate fresh
-secrets for every installation. Never commit production environment files,
-database dumps, Redis dumps, user uploads, API tokens, or credentials.
-
-The repository is source-complete, but it is not currently a zero-configuration
-installer. New deployments should follow the upstream
-[Overleaf Toolkit documentation](https://github.com/overleaf/toolkit/) for
-MongoDB, Redis, persistent volumes, environment generation, and service
-configuration, then apply the CE image and the scripts in `deploy/`.
-
-For a new installation:
-
-1. Start MongoDB and Redis on the `overleaf` Docker network.
-2. Start the CE application with persistent volumes for application data.
-3. Open `/login`; a clean database redirects to `/launchpad`.
-4. Create the first administrator in the browser. No default password is
-   shipped by this project.
-5. Configure HTTPS, a domain, firewall policy, SMTP, and scheduled backups for
-   the target environment.
+and replace its secret placeholders with independently generated values.
+Generate fresh secrets for every installation. Never commit production
+environment files, database dumps, Redis dumps, user uploads, API tokens, or
+credentials.
 
 The production deployment tested for this release uses Node 22, Yarn 4, MongoDB
-8, Redis 6, and `sharelatex` as the Mongo database name. Adapt these details to
-the supported upstream deployment method when installing elsewhere.
+8, Redis 6, and `sharelatex` as the Mongo database name.
 
 ## Validation
 
@@ -167,16 +244,55 @@ is not an official Overleaf distribution or support channel.
 - 首位管理员自助初始化：全新部署访问 `/login` 时，会自动进入
   `/launchpad` 创建第一个管理员账户。
 
-### 构建和部署
+### 快速部署（Docker 方式）
 
-生产镜像应使用 `server-ce/Dockerfile` 和固定的 CE 基础镜像：
+每次发布时，预构建的 Docker 镜像会自动发布到 GitHub Container Registry，
+无需本地编译。
 
 ```bash
-docker build \
-  --build-arg OVERLEAF_BASE_TAG=sharelatex/sharelatex-base:6.1.0 \
-  --file server-ce/Dockerfile \
-  --tag zhi-gu-ce-admin-suite:local .
+# 1. 安装 Docker
+curl -fsSL https://get.docker.com | sh
+
+# 2. 创建部署目录
+mkdir -p ~/overleaf && cd ~/overleaf
+
+# 3. 下载环境变量模板并修改
+curl -O https://raw.githubusercontent.com/ZhiGuMath/Overleaf-CE-Admin-Suite/zhigu-ce-v2026.1.1/deploy/overleaf.env.example
+cp overleaf.env.example overleaf.env
+nano overleaf.env  # 替换所有占位符为真实密钥
+
+# 4. 创建 docker-compose.yml（参考上方英文部分的完整示例）
+# 镜像地址：ghcr.io/zhigumath/overleaf-ce-admin-suite:2026.1.1
+
+# 5. 启动服务
+docker compose up -d
 ```
+
+启动后打开浏览器访问 `http://<服务器IP>/login`。全新数据库会自动跳转到
+`/launchpad`，在页面上创建第一个管理员账户即可。项目不预置任何默认密码。
+
+部署完成后建议：配置 HTTPS（如 Nginx 或 Caddy 反向代理）、设置 SMTP
+邮件通知、配置防火墙规则和定时备份。
+
+### 从源码构建（可选）
+
+如果你希望从源码自行构建镜像，而不使用预构建的 GHCR 镜像：
+
+```bash
+# 先构建基础镜像
+cd server-ce
+cp .dockerignore ../
+docker build --file Dockerfile-base --tag sharelatex/sharelatex-base:latest ../
+
+# 再构建 CE 镜像
+docker build \
+  --build-arg OVERLEAF_BASE_TAG=sharelatex/sharelatex-base:latest \
+  --file Dockerfile \
+  --tag zhi-gu-ce-admin-suite:local ../
+```
+
+不要使用 `services/web/Dockerfile` 作为生产镜像，它的开发和 web-only
+阶段不包含完整的 CE 模块集。
 
 新部署时不会预置管理员密码。部署者打开 `/login`，填写自己的邮箱和
 密码即可创建首位管理员。首位管理员创建成功后，该初始化流程会自动
