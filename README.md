@@ -226,6 +226,10 @@ validation notes, and intentionally unimplemented integrations.
 This is an independent community project. It is provided without warranty and
 is not an official Overleaf distribution or support channel.
 
+## Sponsors
+
+Sponsored by [ForZTN](https://sponsorship.forztn.com/github.com/ZhiGuMath/Overleaf-CE-Admin-Suite)
+
 ## 中文说明
 
 ### 项目简介
